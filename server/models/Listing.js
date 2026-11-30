@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from "mongoose";
 
 const listingSchema = new mongoose.Schema(
   {
@@ -17,8 +17,8 @@ const listingSchema = new mongoose.Schema(
     },
     image: { type: String, default: '' },
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    status: { type: String, enum: ["available", "reserved", "sold"], default: "available" },
   },
   { timestamps: true }
 );
-
-module.exports = mongoose.model('Listing', listingSchema);
+export default mongoose.model('Listing', listingSchema);
