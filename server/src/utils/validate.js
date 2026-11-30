@@ -30,4 +30,23 @@ export function validateRegister({ name, email, password }) {
   }
 
   return "";
+
+}
+const PHONE_REGEX = /^01[0125]\d{8}$/;
+
+export function validateProfile({ name, phone, faculty }) {
+  const n = String(name ?? "").trim();
+  if (n.length < 3) return "Name must be at least 3 characters.";
+  if (n.length > 50) return "Name must be 50 characters or fewer.";
+  if (!/^[\p{L}][\p{L}\s'.-]*$/u.test(n)) {
+    return "Name can only contain letters and spaces.";
+  }
+
+  const p = String(phone ?? "").trim();
+  if (!PHONE_REGEX.test(p)) {
+    return "Enter an Egyptian mobile number, e.g. 01012345678.";
+  }
+
+  if (!String(faculty ?? "").trim()) return "Faculty is required.";
+  return "";
 }
