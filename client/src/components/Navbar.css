@@ -35,8 +35,10 @@
 
 .navbar__links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  justify-content: flex-end;
+  gap: 6px 10px;
 }
 
 .navbar__links a {
@@ -74,4 +76,15 @@
 .navbar__logout:hover {
   opacity: 1;
   background: rgba(239, 221, 189, 0.15);
+}
+
+@media (max-width: 720px) {
+  .navbar__inner {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .navbar__links {
+    justify-content: center;
+  }
 }
