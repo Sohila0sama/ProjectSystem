@@ -3,6 +3,7 @@ import authRoutes from "./auth.routes.js";
 import userRoutes from "./users.routes.js";
 import uploadRoutes from "./upload.routes.js";
 import listingsRoutes from "./listings.routes.js";
+import cartRoutes from './cart.routes.js';
 
 const router = Router();
 
@@ -12,6 +13,6 @@ router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/upload", uploadRoutes);
 router.use("/listings", listingsRoutes);
-// router.use("/cart", cartRoutes);        // أسماء
+router.use("/cart", cartRoutes);      
 
 export default router;
