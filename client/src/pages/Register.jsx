@@ -1,26 +1,18 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import PasswordInput from "../components/PasswordInput";
 import TextField from "../components/TextField";
+import { useAuth } from "../context/useAuth";
+import { getErrorMessage } from "../api/api";
+import { registerRequest } from "../api/auth";
 import { PASSWORD_RULES, validateRegisterForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Register.css";
 
 const INITIAL_VALUES = { name: "", email: "", password: "", confirmPassword: "" };
 
-async function registerUser({ email }) {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (email.startsWith("taken@")) {
-        reject(new Error("This email is already registered."));
-      } else {
-        resolve({ ok: true });
-      }
-    }, 1000);
-  });
-}
-
 export default function Register() {
+  const { isAuthenticated } = useAuth();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -55,7 +47,7 @@ export default function Register() {
     try {
       setIsSubmitting(true);
       setServerError("");
-      await registerUser({
+      await registerRequest({
         name: values.name.trim(),
         email: values.email.trim().toLowerCase(),
         password: values.password,
@@ -65,11 +57,14 @@ export default function Register() {
       setTouched({});
       setSubmitted(false);
     } catch (err) {
-      setServerError(err.message || "Something went wrong. Please try again.");
+      setServerError(getErrorMessage(err, "Could not create your account. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // A logged-in student has no reason to see the sign-up form.
+  if (isAuthenticated && !success) return <Navigate to="/" replace />;
 
   if (success) {
     return (

@@ -17,6 +17,8 @@ const listingSchema = new mongoose.Schema(
     },
     image: { type: String, default: '' },
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    ratingAvg: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
     status: { type: String, enum: ["available", "reserved", "sold"], default: "available" },
   },
   { timestamps: true }
