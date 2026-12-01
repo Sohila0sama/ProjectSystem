@@ -1,4 +1,5 @@
 import { Router } from "express";
+import listingRoutes from "./listingRoutes.js";
 const router = Router();
 
 router.get("/health", (req, res) => res.json({ ok: true }));
@@ -7,7 +8,7 @@ router.get("/health", (req, res) => res.json({ ok: true }));
 // router.use("/auth", authRoutes);        // سهيلة
 // router.use("/users", userRoutes);       // سهيلة
 // router.use("/upload", uploadRoutes);    // سهيلة
-// router.use("/listings", listingRoutes); // أسماء + فاطمة
+router.use("/listings", listingRoutes); // أسماء + فاطمة
 // router.use("/cart", cartRoutes);        // أسماء
 // router.use("/reviews", reviewRoutes);   // فاطمة
 
