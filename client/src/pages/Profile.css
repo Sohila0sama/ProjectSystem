@@ -53,7 +53,9 @@
 .profile-avatar:focus-within em { opacity: 1; }
 
 .profile-body { padding: 12px 28px 28px; }
-.profile-body h1 { margin: 6px 0 20px; font-size: 1.6rem; word-break: break-word; }
+.profile-body h1 { margin: 6px 0 4px; font-size: 1.6rem; word-break: break-word; }
+.profile-email { margin: 0 0 20px; color: var(--text-muted); font-size: 0.9rem; word-break: break-all; }
+.profile-avatar-error { margin: 8px 28px 0; }
 
 .profile-row {
   display: grid;
@@ -74,4 +76,5 @@
   .profile-row { grid-template-columns: 1fr; }
   .profile-body { padding: 12px 18px 24px; }
   .profile-avatar { margin-left: 18px; }
+  .profile-avatar-error { margin-left: 18px; }
 }

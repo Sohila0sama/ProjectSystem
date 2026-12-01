@@ -58,3 +58,20 @@
   background: var(--bg);
   font-weight: 600;
 }
+
+.navbar__logout {
+  font: inherit;
+  font-weight: 500;
+  color: var(--bg);
+  opacity: 0.8;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.navbar__logout:hover {
+  opacity: 1;
+  background: rgba(239, 221, 189, 0.15);
+}
