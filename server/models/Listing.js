@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from "mongoose";
 
 const listingSchema = new mongoose.Schema(
   {
@@ -17,8 +17,13 @@ const listingSchema = new mongoose.Schema(
     },
     image: { type: String, default: '' },
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    status: { type: String, enum: ["available", "reserved", "sold"], default: "available" },
   },
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Listing', listingSchema);
+listingSchema.index({ title: 'text', description: 'text' });   // keyword search, matches any word in title or description
+listingSchema.index({ category: 1, status: 1 });               // browse by category, filtered by status
+listingSchema.index({ seller: 1 });                            // a seller's own listings
+
+export default mongoose.model('Listing', listingSchema);
