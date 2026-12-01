@@ -13,5 +13,12 @@ export const errorHandler = (err, req, res, next) => {
     status = 409;
     message = "This email is already registered.";
   }
+  if (err.name === "MulterError") {
+  status = 400;
+  message =
+    err.code === "LIMIT_FILE_SIZE"
+      ? "Image is too large (max 5MB)."
+      : err.message;
+  }
   res.status(status).json({ message });
 };
