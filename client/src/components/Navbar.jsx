@@ -22,9 +22,12 @@ export default function Navbar() {
 
         <nav className="navbar__links">
           <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/items">Browse</NavLink>
 
           {isAuthenticated ? (
             <>
+              <NavLink to="/create-item">Sell</NavLink>
+              <NavLink to="/cart">Cart</NavLink>
               <NavLink to="/profile">Profile</NavLink>
               <button type="button" className="navbar__logout" onClick={handleLogout}>
                 Logout
