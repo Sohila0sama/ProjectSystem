@@ -1,31 +1,26 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import TextField from "../components/TextField";
 import PasswordInput from "../components/PasswordInput";
+import { useAuth } from "../context/useAuth";
+import { getErrorMessage } from "../api/api";
 import { validateLoginForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Register.css"; 
 
 const INITIAL_VALUES = { email: "", password: "" };
-async function loginUser({ email, password }) {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (password === "Test@1234") {
-        resolve({ ok: true, user: { email } });
-      } else {
-        reject(new Error("Incorrect email or password."));
-      }
-    }, 1000);
-  });
-}
 
 export default function Login() {
+  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const location = useLocation();
+  // Send the visitor back to the page that asked them to log in (see ProtectedRoute).
+  const redirectTo = location.state?.from?.pathname || "/";
+
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [loggedInEmail, setLoggedInEmail] = useState("");
 
   const errors = useMemo(() => validateLoginForm(values), [values]);
 
@@ -56,27 +51,19 @@ export default function Login() {
     try {
       setIsSubmitting(true);
       setServerError("");
-      const email = values.email.trim().toLowerCase();
-      await loginUser({ email, password: values.password });
-      setLoggedInEmail(email);
+      await login(values.email.trim().toLowerCase(), values.password);
+      // Nothing else to do: once the user is set, the <Navigate> below redirects.
     } catch (err) {
-      setServerError(err.message || "Something went wrong. Please try again.");
+      setServerError(getErrorMessage(err, "Could not log in. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (loggedInEmail) {
-    return (
-      <div className="register-page">
-        <section className="register-card success-card">
-          <div className="success-icon" aria-hidden="true">✓</div>
-          <h1>Welcome back!</h1>
-          <p>You are logged in as {loggedInEmail}.</p>
-        </section>
-      </div>
-    );
-  }
+  // Waiting to learn whether a saved session is still valid: show nothing yet.
+  if (authLoading) return null;
+  // Already logged in (or just logged in): leave the login page.
+  if (isAuthenticated) return <Navigate to={redirectTo} replace />;
 
   return (
     <div className="register-page">

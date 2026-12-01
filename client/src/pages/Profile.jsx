@@ -1,34 +1,42 @@
 import { useEffect, useMemo, useState } from "react";
 import TextField from "../components/TextField";
+import { useAuth } from "../context/useAuth";
+import { getErrorMessage } from "../api/api";
+import { updateMeRequest } from "../api/auth";
+import { uploadImage, validateImageFile, ALLOWED_IMAGE_TYPES } from "../api/upload";
 import { validateProfileForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Profile.css";
 
-const INITIAL_VALUES = { name: "", phone: "", faculty: "" };
+const FIELDS = ["name", "phone", "faculty"];
 
-// Week 3: replace with the real API call (PUT /api/users/me)
-async function saveProfile(profile) {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve({ ok: true, profile }), 800);
-  });
-}
+const pickFields = (source) =>
+  Object.fromEntries(FIELDS.map((field) => [field, source?.[field] ?? ""]));
 
 export default function Profile() {
-  const [savedValues, setSavedValues] = useState(INITIAL_VALUES);
-  const [values, setValues] = useState(INITIAL_VALUES);
+  // This page sits behind <ProtectedRoute>, so `user` is always filled in.
+  const { user, updateUser } = useAuth();
+
+  // What the server currently has for this user.
+  const savedValues = pickFields(user);
+
+  const [values, setValues] = useState(savedValues);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  const [avatar, setAvatar] = useState(null);
-  const [savedAvatar, setSavedAvatar] = useState(null);
+  const [serverError, setServerError] = useState("");
+
+  // A newly picked photo: the File (to upload on save) and a local preview URL.
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [avatarError, setAvatarError] = useState("");
 
   const errors = useMemo(() => validateProfileForm(values), [values]);
   const getError = (field) => (touched[field] || submitted ? errors[field] : "");
 
   const isDirty =
-    avatar !== savedAvatar ||
-    Object.keys(values).some((key) => values[key] !== savedValues[key]);
+    avatarFile !== null || FIELDS.some((field) => values[field] !== savedValues[field]);
 
   const initials =
     values.name
@@ -39,17 +47,20 @@ export default function Profile() {
       .join("")
       .toUpperCase() || "?";
 
-  // Free the old preview image from memory when it changes
+  const shownAvatar = avatarPreview ?? user?.avatar ?? null;
+
+  // Free the old preview image from memory when it changes or the page closes.
   useEffect(() => {
     return () => {
-      if (avatar && avatar !== savedAvatar) URL.revokeObjectURL(avatar);
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     };
-  }, [avatar, savedAvatar]);
+  }, [avatarPreview]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setValues((prev) => ({ ...prev, [name]: value }));
     setJustSaved(false);
+    setServerError("");
   };
 
   const handleBlur = (e) => {
@@ -59,10 +70,19 @@ export default function Profile() {
 
   const handleAvatar = (e) => {
     const file = e.target.files?.[0];
-    if (file && file.type.startsWith("image/")) {
-      setAvatar(URL.createObjectURL(file));
-      setJustSaved(false);
+    e.target.value = ""; // lets the user pick the same file again later
+    if (!file) return;
+
+    const problem = validateImageFile(file);
+    if (problem) {
+      setAvatarError(problem);
+      return;
     }
+    setAvatarError("");
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    setJustSaved(false);
+    setServerError("");
   };
 
   const handleSubmit = async (e) => {
@@ -77,16 +97,25 @@ export default function Profile() {
 
     try {
       setIsSubmitting(true);
-      const cleaned = {
+      setServerError("");
+
+      const changes = {
         name: values.name.trim(),
         phone: values.phone.trim(),
         faculty: values.faculty.trim(),
       };
-      await saveProfile(cleaned);
-      setValues(cleaned);
-      setSavedValues(cleaned);
-      setSavedAvatar(avatar);
+      // 1) upload the new photo (if any) and keep the URL the server gives us
+      if (avatarFile) changes.avatar = await uploadImage(avatarFile);
+      // 2) save the profile
+      const updated = await updateMeRequest(changes);
+
+      updateUser(updated);
+      setValues(pickFields(updated));
+      setAvatarFile(null);
+      setAvatarPreview(null);
       setJustSaved(true);
+    } catch (err) {
+      setServerError(getErrorMessage(err, "Could not save your profile. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -98,15 +127,27 @@ export default function Profile() {
         <div className="profile-banner" />
 
         <label className="profile-avatar" title="Change photo">
-          {avatar ? <img src={avatar} alt="Your avatar" /> : <span>{initials}</span>}
+          {shownAvatar ? <img src={shownAvatar} alt="Your avatar" /> : <span>{initials}</span>}
           <em>Edit</em>
-          <input type="file" accept="image/*" onChange={handleAvatar} hidden />
+          <input type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} onChange={handleAvatar} hidden />
         </label>
+        {avatarError && (
+          <p className="error-msg profile-avatar-error" role="alert">
+            {avatarError}
+          </p>
+        )}
 
         <div className="profile-body">
           <h1>{values.name.trim() || "Your profile"}</h1>
+          {user?.email && <p className="profile-email">{user.email}</p>}
 
           <form onSubmit={handleSubmit} noValidate>
+            {serverError && (
+              <div className="alert-error" role="alert">
+                {serverError}
+              </div>
+            )}
+
             <TextField
               id="name"
               name="name"
