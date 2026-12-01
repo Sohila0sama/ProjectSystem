@@ -21,4 +21,9 @@ const listingSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+listingSchema.index({ title: 'text', description: 'text' });   // keyword search, matches any word in title or description
+listingSchema.index({ category: 1, status: 1 });               // browse by category, filtered by status
+listingSchema.index({ seller: 1 });                            // a seller's own listings
+
 export default mongoose.model('Listing', listingSchema);
