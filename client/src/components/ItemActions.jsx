@@ -48,7 +48,7 @@ export default function ItemActions({ listing }) {
     setNotice({ type: "", text: "" });
     try {
       await deleteListing(listing.id);
-      navigate("/items", { replace: true });
+      navigate("/", { replace: true });
     } catch (error) {
       setNotice({ type: "error", text: getErrorMessage(error) });
       setBusy("");

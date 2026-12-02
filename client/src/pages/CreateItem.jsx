@@ -148,7 +148,7 @@ export default function CreateItem() {
     return (
       <div className="listing-form-missing">
         <p className="notice notice--error" role="alert">{loaded.error}</p>
-        <Link to="/items" className="btn">Back to browse</Link>
+        <Link to="/" className="btn">Back to browse</Link>
       </div>
     );
   }
@@ -209,7 +209,7 @@ export default function CreateItem() {
           <button type="submit" className="submit-btn" disabled={submitting}>
             {submitting ? "Saving…" : isEdit ? "Save changes" : "Publish listing"}
           </button>
-          <Link to={isEdit ? `/items/${id}` : "/items"} className="btn">Cancel</Link>
+          <Link to={isEdit ? `/items/${id}` : "/"} className="btn">Cancel</Link>
         </div>
       </form>
     </div>

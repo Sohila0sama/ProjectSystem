@@ -1,0 +1,6 @@
+.my-listings { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.my-listings__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.my-listings__head h2 { font-size: 1.4rem; }
+.my-listings__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.my-listings__item { display: flex; flex-direction: column; gap: 8px; }
+.my-listings__item .btn { align-self: flex-start; }

@@ -46,7 +46,7 @@ export default function ItemDetails() {
     return (
       <div className="details-missing">
         <p className="notice notice--error" role="alert">{state.error || "Listing not found."}</p>
-        <Link to="/items" className="btn">Back to browse</Link>
+        <Link to="/" className="btn">Back to browse</Link>
       </div>
     );
   }
@@ -59,7 +59,7 @@ export default function ItemDetails() {
 
   return (
     <article className="details">
-      <Link to="/items" className="details__back">← Back to browse</Link>
+      <Link to="/" className="details__back">← Back to browse</Link>
 
       <div className="details__layout">
         <div className="details__gallery">

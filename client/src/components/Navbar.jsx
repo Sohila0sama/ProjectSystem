@@ -22,7 +22,6 @@ export default function Navbar() {
 
         <nav className="navbar__links">
           <NavLink to="/" end>Home</NavLink>
-          <NavLink to="/items">Browse</NavLink>
 
           {isAuthenticated ? (
             <>
