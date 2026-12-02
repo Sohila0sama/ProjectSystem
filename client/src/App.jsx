@@ -26,6 +26,7 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/create-item" element={<CreateItem />} />
+          <Route path="/items/:id/edit" element={<CreateItem />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />
