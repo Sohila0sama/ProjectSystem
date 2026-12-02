@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import TextField from "../components/TextField";
+import MyListings from "../components/MyListings";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../api/api";
 import { updateMeRequest } from "../api/auth";
@@ -200,6 +201,8 @@ export default function Profile() {
           </form>
         </div>
       </section>
+
+      <MyListings />
     </div>
   );
 }

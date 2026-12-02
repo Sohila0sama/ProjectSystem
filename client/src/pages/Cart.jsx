@@ -61,7 +61,7 @@ export default function Cart() {
       {loaded && !error && items.length === 0 && (
         <div className="cart__empty">
           <p>Your cart is empty.</p>
-          <Link to="/items" className="btn btn--primary">Browse listings</Link>
+          <Link to="/" className="btn btn--primary">Browse listings</Link>
         </div>
       )}
 

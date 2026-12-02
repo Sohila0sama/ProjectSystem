@@ -70,11 +70,6 @@ export default function Items() {
 
   return (
     <div className="items-page">
-      <header className="items-header">
-        <h1>Browse listings</h1>
-        <p>Find textbooks, electronics and supplies from students on campus.</p>
-      </header>
-
       {/* key={queryKey}: the form refreshes itself when the URL changes (back button, reset) */}
       <form className="items-filters" key={queryKey} onSubmit={applyFilters} role="search">
         <input
