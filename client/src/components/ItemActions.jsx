@@ -34,6 +34,7 @@ export default function ItemActions({ listing }) {
     setNotice({ type: "", text: "" });
     try {
       await addToCart(listing.id);
+      window.dispatchEvent(new Event("cart:changed"));
       setNotice({ type: "success", text: "Added to your cart." });
     } catch (error) {
       setNotice({ type: "error", text: getErrorMessage(error) });

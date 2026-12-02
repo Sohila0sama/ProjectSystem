@@ -33,6 +33,7 @@ export default function Cart() {
     setActionError("");
     try {
       await removeFromCart(listingId);
+      window.dispatchEvent(new Event("cart:changed"));
       setState((current) => ({
         ...current,
         items: current.items.filter((item) => item.listing.id !== listingId),

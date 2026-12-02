@@ -49,7 +49,7 @@
 .details__thumbs img { width: 100%; height: 100%; object-fit: cover; }
 
 .details__info { display: flex; flex-direction: column; gap: 12px; }
-.details__info h1 { font-size: 1.7rem; line-height: 1.25; word-break: break-word; }
+.details__info h1 { font-size: 1.7rem; line-height: 1.25; word-break: break-word; text-transform: none; letter-spacing: 0; font-weight: 500; }
 .details__price { font-size: 1.5rem; font-weight: 700; color: var(--primary-dark); }
 
 .details__meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; }

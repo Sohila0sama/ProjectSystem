@@ -30,7 +30,7 @@
 .listing-field textarea:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(74, 107, 47, 0.25);
+  box-shadow: 0 0 0 3px rgba(169, 101, 31, 0.25);
 }
 .field--invalid.listing-field input,
 .field--invalid.listing-field select,

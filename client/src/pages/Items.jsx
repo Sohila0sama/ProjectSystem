@@ -62,7 +62,7 @@ export default function Items() {
     if (page <= 1) next.delete("page");
     else next.set("page", String(page));
     setSearchParams(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("listings")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const data = state.key === queryKey ? state.data : null;

@@ -5,7 +5,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
-import Items from "./pages/Items";
+import Home from "./pages/Home";
 import ItemDetails from "./pages/ItemDetails";
 import Cart from "./pages/Cart";
 import CreateItem from "./pages/CreateItem";
@@ -20,7 +20,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Items />} />
+        <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/items" element={<ItemsRedirect />} />

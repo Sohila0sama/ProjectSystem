@@ -1,0 +1,5 @@
+.logo { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); }
+.logo__mark { width: 44px; height: 44px; flex: none; }
+.logo__text { display: flex; flex-direction: column; line-height: 1.05; }
+.logo__name { font-size: 1.7rem; font-weight: 400; letter-spacing: 0.1em; color: var(--text); }
+.logo__tagline { font-size: 0.78rem; letter-spacing: 0.06em; color: var(--text-muted); }
