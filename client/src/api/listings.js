@@ -18,7 +18,7 @@ const withoutEmpty = (object) =>
     Object.entries(object).filter(([, value]) => value !== "" && value !== null && value !== undefined)
   );
 
-/** Only the fields the server accepts (see ALLOWED in listingController.js). */
+/** Only the fields the server accepts (see ALLOWED in listing.controller.js). */
 function listingBody(values) {
   const body = {
     title: values.title,
@@ -27,6 +27,7 @@ function listingBody(values) {
     category: values.category,
     condition: values.condition,
     image: values.image ?? values.images?.[0],
+    status: values.status,
   };
   return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
 }
