@@ -1,21 +1,20 @@
 import ApiError from "../utils/ApiError.js";
+import { uploadBuffer } from "../config/cloudinary.js";
 
-const fileUrl = (req, file) => {
-  const base =
-    process.env.SERVER_URL ?? req.protocol + "://" + req.get("host");
-  return base + "/uploads/" + file.filename;
-};
-
-export const uploadOne = (req, res) => {
+// POST /api/upload          field "image"   -> { url }
+export const uploadOne = async (req, res) => {
   if (!req.file) {
     throw new ApiError(400, "No image uploaded. Send it in the 'image' field.");
   }
-  res.status(201).json({ url: fileUrl(req, req.file) });
+  const url = await uploadBuffer(req.file.buffer);
+  res.status(201).json({ url });
 };
 
-export const uploadMany = (req, res) => {
+// POST /api/upload/multiple  field "images" -> { urls }
+export const uploadMany = async (req, res) => {
   if (!req.files?.length) {
     throw new ApiError(400, "No images uploaded. Send them in the 'images' field.");
   }
-  res.status(201).json({ urls: req.files.map((f) => fileUrl(req, f)) });
+  const urls = await Promise.all(req.files.map((file) => uploadBuffer(file.buffer)));
+  res.status(201).json({ urls });
 };
