@@ -1,9 +1,11 @@
-import ApiError from "../utils/ApiError.js";
+﻿import ApiError from "../utils/ApiError.js";
+import Profile from "../../models/Profile.js";
 import { validateProfile } from "../utils/validate.js";
 import { toPublicUser } from "./auth.controller.js";
 
-export const getMe = (req, res) => {
-  res.json({ user: toPublicUser(req.user) });
+export const getMe = async (req, res) => {
+  const profile = await Profile.findOne({ user: req.user._id });
+  res.json({ user: toPublicUser(req.user, profile) });
 };
 
 export const updateMe = async (req, res) => {
@@ -14,11 +16,20 @@ export const updateMe = async (req, res) => {
 
   const user = req.user;
   user.name = name.trim();
-  user.phone = phone.trim();
-  user.faculty = faculty.trim();
-  if (typeof bio === "string") user.bio = bio.trim().slice(0, 300);
-  if (typeof avatar === "string") user.avatar = avatar;
-
   await user.save();
-  res.json({ user: toPublicUser(user) });
+
+  const profileData = {
+    phone: phone.trim(),
+    faculty: faculty.trim(),
+  };
+  if (typeof bio === "string") profileData.bio = bio.trim().slice(0, 300);
+  if (typeof avatar === "string") profileData.avatar = avatar;
+
+  const profile = await Profile.findOneAndUpdate(
+    { user: user._id },
+    { $set: profileData, $setOnInsert: { user: user._id } },
+    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+  );
+
+  res.json({ user: toPublicUser(user, profile) });
 };
