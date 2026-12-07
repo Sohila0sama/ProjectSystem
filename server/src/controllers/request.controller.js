@@ -1,8 +1,8 @@
 import Cart from "../../models/Cart.js";
 import PurchaseRequest from "../../models/PurchaseRequest.js";
 import ApiError from "../utils/ApiError.js";
+import Listing from "../../models/Listing.js";
 
-// POST /api/requests  — one request per listing in the cart
 export const checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user._id }).populate("items.listing");
   if (!cart || cart.items.length === 0)
@@ -13,7 +13,7 @@ export const checkout = async (req, res) => {
   const skipped = [];
 
   for (const { listing } of cart.items) {
-    if (!listing) continue; // listing was deleted
+    if (!listing) continue; 
     if (listing.status !== "available") {
       skipped.push({ listing: listing._id, reason: "Not available" });
       continue;
@@ -42,10 +42,72 @@ export const checkout = async (req, res) => {
   if (created.length === 0)
     throw new ApiError(400, "No request could be created from your cart.");
 
-  // remove only the listings that became requests
   const done = new Set(created.map((r) => r.listing.toString()));
   cart.items = cart.items.filter((i) => !done.has(i.listing?._id.toString()));
   await cart.save();
 
   res.status(201).json({ requests: created, skipped });
+};
+
+export const getSent = async (req, res) => {
+  const requests = await PurchaseRequest.find({ buyer: req.user._id })
+    .sort("-createdAt")
+    .populate("listing", "title price image status")
+    .populate("seller", "name");
+  res.json(requests);
+};
+
+export const getReceived = async (req, res) => {
+  const requests = await PurchaseRequest.find({ seller: req.user._id })
+    .sort("-createdAt")
+    .populate("listing", "title price image status")
+    .populate("buyer", "name");
+  res.json(requests);
+};
+
+const SELLER_MOVES = {
+  pending: ["accepted", "rejected"],
+  accepted: ["completed"],
+};
+const BUYER_MOVES = {
+  pending: ["cancelled"],
+  accepted: ["cancelled"],
+};
+
+export const updateStatus = async (req, res) => {
+  const { status } = req.body ?? {};
+  const request = await PurchaseRequest.findById(req.params.id);
+  if (!request) throw new ApiError(404, "Request not found.");
+
+  const isSeller = request.seller.toString() === req.user.id;
+  const isBuyer = request.buyer.toString() === req.user.id;
+  if (!isSeller && !isBuyer) throw new ApiError(403, "Not allowed.");
+
+  const moves = isSeller ? SELLER_MOVES : BUYER_MOVES;
+  if (!moves[request.status]?.includes(status))
+    throw new ApiError(400, `Cannot change status from ${request.status} to ${status}.`);
+
+  const listing = await Listing.findById(request.listing);
+
+  if (status === "accepted") {
+    if (!listing || listing.status !== "available")
+      throw new ApiError(400, "This listing is no longer available.");
+    listing.status = "reserved";
+    await listing.save();
+  }
+  if (status === "completed" && listing) {
+    listing.status = "sold";
+    listing.buyer = request.buyer;
+    listing.soldAt = new Date();
+    await listing.save();
+    request.completedAt = new Date();
+  }
+  if ((status === "rejected" || status === "cancelled") && listing?.status === "reserved") {
+    listing.status = "available";
+    await listing.save();
+  }
+
+  request.status = status;
+  await request.save();
+  res.json(request);
 };
