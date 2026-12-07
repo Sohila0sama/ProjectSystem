@@ -4,6 +4,7 @@ import userRoutes from "./users.routes.js";
 import uploadRoutes from "./upload.routes.js";
 import listingsRoutes from "./listings.routes.js";
 import cartRoutes from './cart.routes.js';
+import requestRoutes from "./requests.routes.js";
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.use("/users", userRoutes);
 router.use("/upload", uploadRoutes);
 router.use("/listings", listingsRoutes);
 router.use("/cart", cartRoutes);      
+router.use("/requests", requestRoutes);
 
 export default router;
