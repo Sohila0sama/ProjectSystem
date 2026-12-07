@@ -1,0 +1,6 @@
+$kind: http-request
+name: http://localhost:5000/api/listings
+description: ""
+url: http://localhost:5000/api/listings
+method: GET
+order: 15000

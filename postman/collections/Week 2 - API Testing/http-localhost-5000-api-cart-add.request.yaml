@@ -1,0 +1,17 @@
+$kind: http-request
+name: http://localhost:5000/api/cart/add
+description: ""
+url: http://localhost:5000/api/cart/add
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"listingId\": \"6b0ea6f0ea3383fc248e01f3\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0fp8}}"
+order: 4000
