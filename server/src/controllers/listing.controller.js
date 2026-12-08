@@ -1,10 +1,13 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 import Listing from "../../models/Listing.js";
 import ApiError from "../utils/ApiError.js";
 import { toSellerDto } from "../utils/dto.js";
+import { validateListing } from "../utils/validate.js";
 
-// Fields a client is allowed to set. `seller` is never in this list: it always comes from the token.
-const ALLOWED = ["title", "description", "price", "category", "condition", "image", "status"];
+// Fields a client is allowed to set. `seller` and `status` are never in this list:
+// seller always comes from the token, and status is only changed by the purchase-request flow
+// (accepted -> reserved, completed -> sold, cancelled -> available).
+const ALLOWED = ["title", "description", "price", "category", "condition", "image"];
 
 const pick = (body = {}) =>
   Object.fromEntries(Object.entries(body).filter(([key]) => ALLOWED.includes(key)));
@@ -78,6 +81,9 @@ export const getMyListings = async (req, res) => {
 
 // POST /api/listings
 export const createListing = async (req, res) => {
+  const error = validateListing(req.body);
+  if (error) throw new ApiError(400, error);
+
   const listing = await Listing.create({ ...pick(req.body), seller: req.user.id });
   res.status(201).json(listing);
 };
@@ -89,6 +95,9 @@ export const updateListing = async (req, res) => {
   if (!listing) throw new ApiError(404, "Listing not found.");
   if (!canModify(listing, req.user))
     throw new ApiError(403, "Not allowed to edit this listing.");
+
+  const error = validateListing(req.body, { partial: true });
+  if (error) throw new ApiError(400, error);
 
   Object.assign(listing, pick(req.body));
   await listing.save(); // runs the schema validators (enums, min price...)

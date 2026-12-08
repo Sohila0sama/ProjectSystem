@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 import Listing from "../../models/Listing.js";
 import Review from "../../models/Review.js";
 import ApiError from "../utils/ApiError.js";
@@ -16,6 +16,17 @@ const shapeReview = (review) => {
     };
   }
   return obj;
+};
+
+// Recalculates ratingAvg / ratingCount on the listing from its reviews.
+const refreshRating = async (listing) => {
+  const [stats] = await Review.aggregate([
+    { $match: { listing: listing._id } },
+    { $group: { _id: "$listing", avg: { $avg: "$rating" }, count: { $sum: 1 } } },
+  ]);
+  listing.ratingAvg = stats ? Math.round(stats.avg * 10) / 10 : 0;
+  listing.ratingCount = stats ? stats.count : 0;
+  await listing.save();
 };
 
 export const getReviews = async (req, res) => {
@@ -65,13 +76,7 @@ export const createReview = async (req, res) => {
     throw err;
   }
 
-  const [stats] = await Review.aggregate([
-    { $match: { listing: listing._id } },
-    { $group: { _id: "$listing", avg: { $avg: "$rating" }, count: { $sum: 1 } } },
-  ]);
-  listing.ratingAvg = Math.round(stats.avg * 10) / 10;
-  listing.ratingCount = stats.count;
-  await listing.save();
+  await refreshRating(listing);
 
   res.status(201).json(review);
 };
@@ -104,4 +109,25 @@ export const getReviewEligibility = async (req, res) => {
   }
 
   return res.json({ canReview: true, reason: null });
+};
+
+// DELETE /api/listings/:id/reviews/:reviewId  (the author or a moderator)
+export const deleteReview = async (req, res) => {
+  const { id, reviewId } = req.params;
+  if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(reviewId))
+    throw new ApiError(400, "Invalid id.");
+
+  const review = await Review.findOne({ _id: reviewId, listing: id });
+  if (!review) throw new ApiError(404, "Review not found.");
+
+  const isAuthor = review.user.toString() === req.user.id;
+  if (!isAuthor && req.user.role !== "moderator")
+    throw new ApiError(403, "Not allowed to delete this review.");
+
+  await review.deleteOne();
+
+  const listing = await Listing.findById(id);
+  if (listing) await refreshRating(listing);
+
+  res.json({ message: "Review deleted" });
 };

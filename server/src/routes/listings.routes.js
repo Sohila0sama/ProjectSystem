@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { protect } from "../middleware/auth.js";
 import {
   getListings,
@@ -8,7 +8,7 @@ import {
   updateListing,
   deleteListing,
 } from "../controllers/listing.controller.js";
-import { getReviews, createReview, getReviewEligibility } from "../controllers/review.controller.js";
+import { getReviews, createReview, getReviewEligibility, deleteReview } from "../controllers/review.controller.js";
 
 const router = Router();
 
@@ -21,5 +21,6 @@ router.delete("/:id", protect, deleteListing);
 router.get("/:id/reviews", getReviews);
 router.get("/:id/reviews/eligibility", protect, getReviewEligibility);
 router.post("/:id/reviews", protect, createReview);
+router.delete("/:id/reviews/:reviewId", protect, deleteReview);
 
 export default router;
