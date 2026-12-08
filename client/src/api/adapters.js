@@ -35,6 +35,7 @@ export function normalizeUser(raw) {
     email: raw.email ?? "",
     phone: raw.phone ?? "",
     faculty: raw.faculty ?? "",
+    bio: raw.bio ?? "",
     avatar: assetUrl(raw.avatar),
     role: raw.role ?? "student",
   };

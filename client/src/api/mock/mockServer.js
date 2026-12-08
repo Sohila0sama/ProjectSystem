@@ -170,6 +170,37 @@ async function shrinkToDataUrl(file, maxSize = 400) {
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", 0.85);
 }
+// ---- requests (helpers) ----
+const requestsOf = (db) => (db.requests ??= []); // old saved DBs don't have it yet
+
+const party = (db, id, { showPhone }) => {
+  const u = db.users.find((x) => x._id === id);
+  if (!u) return null;
+  return {
+    _id: u._id, name: u.name, faculty: u.faculty, avatar: u.avatar,
+    phone: showPhone ? u.phone : "", // phone only after accepted, only for the OTHER side
+  };
+};
+
+function shapeRequest(db, r, viewerId) {
+  const listing = db.listings.find((l) => l._id === r.listing);
+  const isBuyer = r.buyer === viewerId;
+  const isSeller = r.seller === viewerId;
+  const reveal = ["accepted", "completed"].includes(r.status);
+  return {
+    ...clone(r),
+    listing: listing
+      ? { _id: listing._id, title: listing.title, price: listing.price, image: listing.images?.[0] ?? "", status: listing.status }
+      : null,
+    buyer: party(db, r.buyer, { showPhone: reveal && !isBuyer }),
+    seller: party(db, r.seller, { showPhone: reveal && !isSeller }),
+    isBuyer,
+    isSeller,
+  };
+}
+
+const SELLER_MOVES = { pending: ["accepted", "rejected"], accepted: ["completed"] };
+const BUYER_MOVES = { pending: ["cancelled"], accepted: ["cancelled"] };
 
 // ---------- the "endpoints" ----------
 
@@ -348,6 +379,25 @@ export const mockApi = {
     recalcRating(db, listingId);
     saveDb();
     return { review };
+  },// GET /profile/me
+  async getMyProfile() {
+    await wait();
+    const user = requireUser(loadDb());
+    return { user: { ...publicUser(user), bio: user.bio ?? "" } };
+  },
+
+  // PUT /profile/me   body: { name, phone, faculty, bio, avatar }
+  async updateMyProfile(patch) {
+    await wait();
+    const db = loadDb();
+    const user = requireUser(db);
+    if (!String(patch.name ?? "").trim()) throw new MockHttpError(400, "Name is required.");
+    for (const key of ["name", "phone", "faculty", "avatar"]) {
+      if (patch[key] !== undefined) user[key] = patch[key];
+    }
+    if (typeof patch.bio === "string") user.bio = patch.bio.trim().slice(0, 300);
+    saveDb();
+    return { user: { ...publicUser(user), bio: user.bio ?? "" } };
   },
 
   // GET /listings/:id/reviews/eligibility   -> { canReview, reason }

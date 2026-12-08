@@ -1,3 +1,4 @@
+import PublicProfile from "./pages/PublicProfile";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -26,11 +27,12 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/items" element={<ItemsRedirect />} />
         <Route path="/items/:id" element={<ItemDetails />} />
-
+<Route path="/users/:id" element={<PublicProfile />} />
         {/* Pages that need a logged-in user */}
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/requests" element={<Requests />} />
           <Route path="/create-item" element={<CreateItem />} />
           <Route path="/items/:id/edit" element={<CreateItem />} />
         </Route>

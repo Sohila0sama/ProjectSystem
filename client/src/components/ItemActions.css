@@ -1,3 +1,4 @@
 .item-actions { display: flex; flex-direction: column; gap: 12px; }
 .item-actions__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .item-actions__link { font-weight: 700; text-decoration: underline; }
+a.btn.is-disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }

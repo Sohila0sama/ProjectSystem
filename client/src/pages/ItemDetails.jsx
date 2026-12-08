@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../api/api";
 import { sameId } from "../api/adapters";
@@ -15,6 +15,7 @@ import "./ItemDetails.css";
 /** One listing: photos, price, seller, actions and reviews. Route: /items/:id */
 export default function ItemDetails() {
   const { id } = useParams();
+  const { hash } = useLocation();
   const { user, isAuthenticated } = useAuth();
 
   // The answer is stored together with the id it belongs to (same idea as Items.jsx).
@@ -130,7 +131,11 @@ export default function ItemDetails() {
                 <span aria-hidden="true">{seller.name.charAt(0).toUpperCase() || "?"}</span>
               )}
               <div>
-                <strong>{seller.name}</strong>
+                
+         <strong>
+       <Link to={`/users/${seller.id}`} className="public-seller-link">{seller.name}</Link>
+       </strong>
+
                 {seller.faculty && <p>{seller.faculty}</p>}
               </div>
             </div>

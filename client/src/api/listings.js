@@ -52,8 +52,9 @@ export async function getListings(params = {}) {
       .filter((l) => !query.category || same(l.category, query.category))
       .filter((l) => !query.condition || same(l.condition, query.condition))
       .filter((l) => !query.minPrice || l.price >= Number(query.minPrice))
-      .filter((l) => !query.maxPrice || l.price <= Number(query.maxPrice));
-
+      .filter((l) => !query.maxPrice || l.price <= Number(query.maxPrice))
+       .filter((l) => !query.seller || String(l.sellerId) === String(query.seller))
+      .filter((l) => !query.status || l.status === query.status);
     if (query.sort === "price_asc") filtered.sort((a, b) => a.price - b.price);
     else if (query.sort === "price_desc") filtered.sort((a, b) => b.price - a.price);
     else filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

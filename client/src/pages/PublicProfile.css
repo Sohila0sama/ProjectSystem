@@ -1,0 +1,73 @@
+.public-profile { display: flex; flex-direction: column; gap: 28px; padding: 10px 0; }
+.public-profile__missing { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+
+.public-profile__card {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.public-profile__banner { height: 110px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+
+.public-profile__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 28px;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--primary);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+  overflow: hidden;
+}
+.public-profile__avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.public-profile__body { padding: 12px 28px 28px; }
+.public-profile__body h1 { margin: 6px 0 4px; font-size: 1.6rem; word-break: break-word; }
+.public-profile__faculty { margin: 0 0 12px; color: var(--text-muted); }
+.public-profile__bio { margin: 0 0 18px; white-space: pre-line; word-break: break-word; }
+
+.public-profile__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-profile__stats li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 110px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.public-profile__stats strong { font-size: 1.05rem; }
+.public-profile__stats span { font-size: 0.8rem; color: var(--text-muted); }
+
+.public-profile > section > h2 { margin: 0 0 14px; font-size: 1.3rem; }
+.public-profile__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-seller-link { color: inherit; text-decoration: none; }
+.public-seller-link:hover { color: var(--primary-dark); text-decoration: underline; }
+
+@media (max-width: 480px) {
+  .public-profile__body { padding: 12px 18px 24px; }
+  .public-profile__avatar { margin-left: 18px; }
+}

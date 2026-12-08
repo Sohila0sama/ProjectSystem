@@ -8,7 +8,7 @@ import { USE_MOCK } from "./config";
 import { getMockApi } from "./mock/getMock";
 import { normalizeCartResponse } from "./listingAdapters";
 
-/** returns { items: [{ listing, quantity, addedAt }] } */
+/** returns  { items: [{ listing, addedAt }] } */
 export async function getCart() {
   const data = USE_MOCK ? await (await getMockApi()).getCart() : (await api.get("/cart")).data;
   return normalizeCartResponse(data);
