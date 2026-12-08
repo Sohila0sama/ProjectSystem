@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import Listing from "../../models/Listing.js";
 import ApiError from "../utils/ApiError.js";
 
-// Fields a client is allowed to set. `seller` is never in this list: it always comes from the token.
+
 const ALLOWED = ["title", "description", "price", "category", "condition", "image", "status"];
 
 const pick = (body = {}) =>

@@ -2,6 +2,7 @@ import Cart from "../../models/Cart.js";
 import PurchaseRequest from "../../models/PurchaseRequest.js";
 import ApiError from "../utils/ApiError.js";
 import Listing from "../../models/Listing.js";
+import mongoose from "mongoose";
 
 export const checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user._id }).populate("items.listing");
@@ -110,4 +111,24 @@ export const updateStatus = async (req, res) => {
   request.status = status;
   await request.save();
   res.json(request);
+};
+
+export const getByListing = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.listingId))
+    throw new ApiError(400, "Invalid listing id.");
+
+  const listing = await Listing.findById(req.params.listingId);
+  if (!listing) throw new ApiError(404, "Listing not found.");
+
+  const isSeller = listing.seller.toString() === req.user.id;
+  const filter = isSeller
+    ? { listing: listing._id }
+    : { listing: listing._id, buyer: req.user._id };
+
+  const requests = await PurchaseRequest.find(filter)
+    .sort("-createdAt")
+    .populate("buyer", "name")
+    .populate("seller", "name");
+
+  res.json(requests);
 };

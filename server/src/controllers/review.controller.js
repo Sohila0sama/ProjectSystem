@@ -61,3 +61,28 @@ export const createReview = async (req, res) => {
 
   res.status(201).json(review);
 };
+
+export const checkEligibility = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id))
+    throw new ApiError(400, "Invalid listing id.");
+
+  const listing = await Listing.findById(req.params.id);
+  if (!listing) throw new ApiError(404, "Listing not found.");
+
+  if (listing.seller.toString() === req.user.id)
+    return res.json({ canReview: false, reason: "own_listing" });
+
+  const completed = await PurchaseRequest.findOne({
+    listing: listing._id,
+    buyer: req.user._id,
+    status: "completed",
+  });
+  if (!completed)
+    return res.json({ canReview: false, reason: "no_completed_request" });
+
+  const already = await Review.findOne({ listing: listing._id, user: req.user._id });
+  if (already)
+    return res.json({ canReview: false, reason: "already_reviewed" });
+
+  res.json({ canReview: true, reason: null });
+};

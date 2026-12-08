@@ -1,0 +1,13 @@
+$kind: http-request
+name: http://localhost:5001/api/requests/6b1726e656a33ca3fb79c462/status
+description: ""
+url: http://localhost:5001/api/requests/6b1726e656a33ca3fb79c462/status
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"status\": \"accepted\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_1bkr}}"
+order: 1000

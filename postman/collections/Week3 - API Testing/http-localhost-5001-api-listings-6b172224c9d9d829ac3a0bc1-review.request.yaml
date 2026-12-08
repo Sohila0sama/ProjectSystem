@@ -1,0 +1,13 @@
+$kind: http-request
+name: http://localhost:5001/api/listings/6b172224c9d9d829ac3a0bc1/reviews
+description: ""
+url: http://localhost:5001/api/listings/6b172224c9d9d829ac3a0bc1/reviews
+method: POST
+body:
+  type: json
+  content: '{"rating": 5, "comment": "Great"}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_19g7}}"
+order: 3000
