@@ -1,10 +1,10 @@
 {
   "info": {
-    "_postman_id": "2517e944-d0f9-43db-bfb0-3605b11ea9d7",
+    "_postman_id": "8c09cc5d-04a0-47a7-8fc5-77fbd029caa6",
     "name": "pickify",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60681634",
-    "_collection_link": "https://go.postman.co/collection/60681634-2517e944-d0f9-43db-bfb0-3605b11ea9d7?source=collection_link"
+    "_exporter_id": "60785499",
+    "_collection_link": "https://go.postman.co/collection/60785499-8c09cc5d-04a0-47a7-8fc5-77fbd029caa6?source=collection_link"
   },
   "item": [
     {
@@ -39,12 +39,33 @@
     },
     {
       "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
       "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_0y5q}}",
+              "type": "string"
+            }
+          ]
+        },
         "method": "POST",
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
+          "raw": "{\r\n  \"email\": \"sara@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -52,12 +73,10 @@
           }
         },
         "url": {
-          "raw": "http://localhost:5000/api/auth/login",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/auth/login",
           "host": [
-            "localhost"
+            "{{baseUrl}}"
           ],
-          "port": "5000",
           "path": [
             "api",
             "auth",
@@ -112,15 +131,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/auth/me",
           "protocol": "http",
@@ -152,15 +162,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/cart",
           "protocol": "http",
@@ -191,15 +192,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/listings",
           "protocol": "http",
@@ -230,15 +222,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/listings/6b0f64d81211451707a32439",
           "protocol": "http",
@@ -310,15 +293,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/listings/6b0f64d81211451707a32439/reviews",
           "protocol": "http",
@@ -337,41 +311,31 @@
       "response": []
     },
     {
-      "name": "Create Reviews",
+      "name": "Delete Review",
       "request": {
         "auth": {
           "type": "bearer",
           "bearer": [
             {
               "key": "token",
-              "value": "{{json_web_token_04aj}}",
+              "value": "{{token}}",
               "type": "string"
             }
           ]
         },
-        "method": "POST",
+        "method": "DELETE",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"rating\": 5,\r\n  \"comment\": \"Great seller\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
-          "raw": "http://localhost:5000/api/listings/6b0ea6f0ea3383fc248e01f1/reviews",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/listings/6b11e3078fc666f18405cda8/reviews/ID_الريفيو",
           "host": [
-            "localhost"
+            "{{baseUrl}}"
           ],
-          "port": "5000",
           "path": [
             "api",
             "listings",
-            "6b0ea6f0ea3383fc248e01f1",
-            "reviews"
+            "6b11e3078fc666f18405cda8",
+            "reviews",
+            "ID_الريفيو"
           ]
         }
       },
@@ -432,15 +396,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/listings/mine",
           "protocol": "http",
@@ -511,15 +466,6 @@
         },
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n\r\n  \"email\": \"test.student@student.edu\",\r\n  \"password\": \"Test@12345\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:5000/api/users/me",
           "protocol": "http",
@@ -615,6 +561,124 @@
         }
       },
       "response": []
+    },
+    {
+      "name": "Review Eligibility",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/6b11e3078fc666f18405cda8/reviews/eligibility",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "6b11e3078fc666f18405cda8",
+            "reviews",
+            "eligibility"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Admin Users",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Admin Stats",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/stats",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "stats"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Admin Listings",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "listings"
+          ]
+        }
+      },
+      "response": []
     }
   ],
   "auth": {
@@ -629,11 +693,11 @@
   },
   "variable": [
     {
-      "key": "json_web_token_04aj",
-      "secret": true
+      "key": "baseUrl",
+      "value": ""
     },
     {
-      "key": "json_web_token_04aj",
+      "key": "token",
       "secret": true
     }
   ]
