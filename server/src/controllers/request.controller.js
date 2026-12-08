@@ -1,68 +1,110 @@
+﻿import mongoose from "mongoose";
 import Cart from "../../models/Cart.js";
 import PurchaseRequest from "../../models/PurchaseRequest.js";
-import ApiError from "../utils/ApiError.js";
 import Listing from "../../models/Listing.js";
+import ApiError from "../utils/ApiError.js";
+import { toSellerDto } from "../utils/dto.js";
 
+const isObjectId = (id) => /^[a-f\d]{24}$/i.test(String(id));
+
+const party = (path) => ({
+  path,
+  select: "name",
+  populate: { path: "profile", select: "phone faculty avatar" },
+});
+const REQUEST_POPULATE = [
+  { path: "listing", select: "title price image status" },
+  party("buyer"),
+  party("seller"),
+];
+
+const shapeRequest = (doc, viewerId) => {
+  const r = doc.toObject();
+  const isBuyer = String(r.buyer?._id) === String(viewerId);
+  const isSeller = String(r.seller?._id) === String(viewerId);
+  const revealPhone = ["accepted", "completed"].includes(r.status);
+  return {
+    ...r,
+    // only the OTHER party's phone, and only after acceptance
+    buyer: toSellerDto(r.buyer, { includePhone: revealPhone && !isBuyer }),
+    seller: toSellerDto(r.seller, { includePhone: revealPhone && !isSeller }),
+    isBuyer,
+    isSeller,
+  };
+};
+
+// POST /api/requests  { listingIds: [], message }
 export const checkout = async (req, res) => {
-  const cart = await Cart.findOne({ user: req.user._id }).populate("items.listing");
-  if (!cart || cart.items.length === 0)
-    throw new ApiError(400, "Your cart is empty.");
+  const { listingIds, message } = req.body ?? {};
+  if (!Array.isArray(listingIds) || listingIds.length === 0)
+    throw new ApiError(400, "listingIds must be a non-empty array.");
 
-  const message = String(req.body?.message ?? "").trim().slice(0, 300);
-  const created = [];
+  const text = String(message ?? "").trim().slice(0, 300);
+  const requests = [];
   const skipped = [];
 
-  for (const { listing } of cart.items) {
-    if (!listing) continue; 
-    if (listing.status !== "available") {
-      skipped.push({ listing: listing._id, reason: "Not available" });
-      continue;
-    }
-    if (listing.seller.toString() === req.user.id) {
-      skipped.push({ listing: listing._id, reason: "Your own listing" });
-      continue;
-    }
+  for (const listingId of new Set(listingIds.map(String))) {
+    const skip = (reason) => skipped.push({ listingId, reason });
+
+    if (!isObjectId(listingId)) { skip("Invalid listing id"); continue; }
+    const listing = await Listing.findById(listingId);
+    if (!listing) { skip("Listing not found"); continue; }
+    if (String(listing.seller) === req.user.id) { skip("Your own listing"); continue; }
+    if (listing.status !== "available") { skip("Not available"); continue; }
+    const active = await PurchaseRequest.exists({
+      listing: listing._id,
+      buyer: req.user._id,
+      status: { $in: ["pending", "accepted"] },
+    });
+    if (active) { skip("Already requested"); continue; }
+
     try {
-      const request = await PurchaseRequest.create({
-        listing: listing._id,
-        buyer: req.user._id,
-        seller: listing.seller,
-        message,
-      });
-      created.push(request);
+      requests.push(
+        await PurchaseRequest.create({
+          listing: listing._id,
+          buyer: req.user._id,
+          seller: listing.seller,
+          message: text,
+        })
+      );
     } catch (err) {
-      if (err.code === 11000) {
-        skipped.push({ listing: listing._id, reason: "Already requested" });
-        continue;
-      }
-      throw err;
+      if (err.code !== 11000) throw err;
+      skip("Already requested");
     }
   }
 
-  if (created.length === 0)
-    throw new ApiError(400, "No request could be created from your cart.");
+  if (requests.length === 0)
+    return res.status(400).json({ message: "No request could be created.", requests, skipped });
 
-  const done = new Set(created.map((r) => r.listing.toString()));
-  cart.items = cart.items.filter((i) => !done.has(i.listing?._id.toString()));
-  await cart.save();
+  await Cart.updateOne(
+    { user: req.user._id },
+    { $pull: { items: { listing: { $in: requests.map((r) => r.listing) } } } }
+  );
 
-  res.status(201).json({ requests: created, skipped });
+  res.status(201).json({ requests, skipped });
 };
 
 export const getSent = async (req, res) => {
   const requests = await PurchaseRequest.find({ buyer: req.user._id })
     .sort("-createdAt")
-    .populate("listing", "title price image status")
-    .populate("seller", "name");
-  res.json(requests);
+    .populate(REQUEST_POPULATE);
+  res.json(requests.map((r) => shapeRequest(r, req.user._id)));
 };
 
 export const getReceived = async (req, res) => {
   const requests = await PurchaseRequest.find({ seller: req.user._id })
     .sort("-createdAt")
-    .populate("listing", "title price image status")
-    .populate("buyer", "name");
-  res.json(requests);
+    .populate(REQUEST_POPULATE);
+  res.json(requests.map((r) => shapeRequest(r, req.user._id)));
+};
+
+export const getMineForListing = async (req, res) => {
+  const { listingId } = req.params;
+  if (!isObjectId(listingId)) throw new ApiError(400, "Invalid listing id.");
+  const request = await PurchaseRequest.findOne({ listing: listingId, buyer: req.user._id })
+    .sort("-createdAt")
+    .populate(REQUEST_POPULATE);
+  res.json(request ? shapeRequest(request, req.user._id) : null);
 };
 
 const SELLER_MOVES = {
@@ -76,6 +118,7 @@ const BUYER_MOVES = {
 
 export const updateStatus = async (req, res) => {
   const { status } = req.body ?? {};
+  if (!isObjectId(req.params.id)) throw new ApiError(400, "Invalid request id.");
   const request = await PurchaseRequest.findById(req.params.id);
   if (!request) throw new ApiError(404, "Request not found.");
 
@@ -83,31 +126,50 @@ export const updateStatus = async (req, res) => {
   const isBuyer = request.buyer.toString() === req.user.id;
   if (!isSeller && !isBuyer) throw new ApiError(403, "Not allowed.");
 
+  const previous = request.status;
   const moves = isSeller ? SELLER_MOVES : BUYER_MOVES;
-  if (!moves[request.status]?.includes(status))
-    throw new ApiError(400, `Cannot change status from ${request.status} to ${status}.`);
+  if (!moves[previous]?.includes(status))
+    throw new ApiError(400, `Cannot change status from ${previous} to ${status}.`);
 
-  const listing = await Listing.findById(request.listing);
+  const release = () =>
+    Listing.updateOne(
+      { _id: request.listing, status: "reserved", buyer: { $in: [request.buyer, null] } },
+      { $set: { status: "available", buyer: null } }
+    );
+
+  // Reserve first, with a condition, so two requests can't both be accepted.
+  if (status === "accepted") {
+    const { modifiedCount } = await Listing.updateOne(
+      { _id: request.listing, status: "available" },
+      { $set: { status: "reserved", buyer: request.buyer } }
+    );
+    if (!modifiedCount) throw new ApiError(400, "This listing is no longer available.");
+  }
+
+  const updated = await PurchaseRequest.findOneAndUpdate(
+    { _id: request._id, status: previous },
+    { $set: { status, ...(status === "completed" && { completedAt: new Date() }) } },
+    { returnDocument: "after" }
+  );
+  if (!updated) {
+    if (status === "accepted") await release();
+    throw new ApiError(409, "This request has just changed. Refresh and try again.");
+  }
 
   if (status === "accepted") {
-    if (!listing || listing.status !== "available")
-      throw new ApiError(400, "This listing is no longer available.");
-    listing.status = "reserved";
-    await listing.save();
+    await PurchaseRequest.updateMany(
+      { _id: { $ne: request._id }, listing: request.listing, status: "pending" },
+      { $set: { status: "rejected" } }
+    );
   }
-  if (status === "completed" && listing) {
-    listing.status = "sold";
-    listing.buyer = request.buyer;
-    listing.soldAt = new Date();
-    await listing.save();
-    request.completedAt = new Date();
+  if (status === "completed") {
+    await Listing.updateOne(
+      { _id: request.listing },
+      { $set: { status: "sold", buyer: request.buyer, soldAt: new Date() } }
+    );
   }
-  if ((status === "rejected" || status === "cancelled") && listing?.status === "reserved") {
-    listing.status = "available";
-    await listing.save();
-  }
+  // A pending request never reserved anything, so only an accepted one frees the listing.
+  if (previous === "accepted" && status === "cancelled") await release();
 
-  request.status = status;
-  await request.save();
-  res.json(request);
+  res.json(updated);
 };

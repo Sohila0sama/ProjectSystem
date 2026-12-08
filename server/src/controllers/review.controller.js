@@ -1,17 +1,31 @@
-import mongoose from "mongoose";
+﻿import mongoose from "mongoose";
 import Listing from "../../models/Listing.js";
 import Review from "../../models/Review.js";
 import ApiError from "../utils/ApiError.js";
 import PurchaseRequest from "../../models/PurchaseRequest.js";
+
+const shapeReview = (review) => {
+  const obj = review.toObject ? review.toObject() : review;
+  const u = obj.user;
+  if (u && typeof u === "object") {
+    const profile = u.profile && typeof u.profile === "object" ? u.profile : null;
+    obj.user = {
+      _id: u._id || u.id,
+      name: u.name ?? "",
+      avatar: profile?.avatar ?? u.avatar ?? "",
+    };
+  }
+  return obj;
+};
 
 export const getReviews = async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id))
     throw new ApiError(400, "Invalid listing id.");
 
   const reviews = await Review.find({ listing: req.params.id })
-    .populate("user", "name avatar")
+    .populate({ path: "user", select: "name", populate: { path: "profile", select: "avatar" } })
     .sort({ createdAt: -1 });
-  res.json(reviews);
+  res.json(reviews.map(shapeReview));
 };
 
 export const createReview = async (req, res) => {
@@ -28,7 +42,7 @@ export const createReview = async (req, res) => {
   if (listing.seller.toString() === req.user.id)
     throw new ApiError(400, "You can't review your own listing.");
 
-      const completed = await PurchaseRequest.findOne({
+  const completed = await PurchaseRequest.findOne({
     listing: listing._id,
     buyer: req.user._id,
     status: "completed",
@@ -60,4 +74,34 @@ export const createReview = async (req, res) => {
   await listing.save();
 
   res.status(201).json(review);
+};
+
+// GET /api/listings/:id/reviews/eligibility
+export const getReviewEligibility = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id))
+    throw new ApiError(400, "Invalid listing id.");
+
+  const listing = await Listing.findById(req.params.id).select("seller");
+  if (!listing) throw new ApiError(404, "Listing not found.");
+
+  const userId = String(req.user._id || req.user.id);
+  if (String(listing.seller) === userId) {
+    return res.json({ canReview: false, reason: "own-listing" });
+  }
+
+  const completed = await PurchaseRequest.findOne({
+    listing: listing._id,
+    buyer: userId,
+    status: "completed",
+  }).select("_id");
+  if (!completed) {
+    return res.json({ canReview: false, reason: "not-completed" });
+  }
+
+  const existing = await Review.findOne({ listing: listing._id, user: userId }).select("_id");
+  if (existing) {
+    return res.json({ canReview: false, reason: "already-reviewed" });
+  }
+
+  return res.json({ canReview: true, reason: null });
 };

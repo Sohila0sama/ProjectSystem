@@ -1,4 +1,4 @@
-export const UNIVERSITY_EMAIL_REGEX =
+﻿export const UNIVERSITY_EMAIL_REGEX =
   /^[a-z0-9._%+-]+@([a-z0-9-]+\.)+(edu|ac)(\.[a-z]{2})?$/i;
 
 const PASSWORD_TESTS = [
@@ -48,5 +48,13 @@ export function validateProfile({ name, phone, faculty }) {
   }
 
   if (!String(faculty ?? "").trim()) return "Faculty is required.";
+  return "";
+}
+
+export function validatePassword(password) {
+  const p = String(password ?? "");
+  if (!PASSWORD_TESTS.every((test) => test(p))) {
+    return "Password must be 8+ characters with uppercase, lowercase, number and special character.";
+  }
   return "";
 }
