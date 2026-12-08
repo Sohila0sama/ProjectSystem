@@ -8,6 +8,7 @@ import ItemActions from "../components/ItemActions";
 import ReviewsList from "../components/ReviewsList";
 import { formatPrice } from "../utils/listingOptions";
 import { formatDate, timeAgo } from "../utils/formatDate";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 import "../components/ui.css";
 import "./ItemDetails.css";
 
@@ -20,6 +21,7 @@ export default function ItemDetails() {
   // The answer is stored together with the id it belongs to (same idea as Items.jsx).
   const [state, setState] = useState({ id: null, listing: null, error: "" });
   const loading = state.id !== id;
+  useDocumentTitle(state.listing?.title ?? "Listing");
 
   const [activeImage, setActiveImage] = useState(0);
   const [summary, setSummary] = useState(null); // fresh rating after a new review
@@ -40,11 +42,15 @@ export default function ItemDetails() {
       cancelled = true;
     };
   }, [id]);
-useEffect(() => {
-  if (hash && state.listing) {
-    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
-  }
-}, [hash, state.listing]);
+
+  // /items/:id#reviews (e.g. a link from the requests page) jumps to the reviews
+  // once the page has content. React Router does not scroll to hashes by itself.
+  useEffect(() => {
+    if (!loading && state.listing && window.location.hash === "#reviews") {
+      document.getElementById("reviews")?.scrollIntoView();
+    }
+  }, [loading, state.listing]);
+
   if (loading) return <p className="page-status" role="status">Loading listing…</p>;
 
   if (state.error || !state.listing) {

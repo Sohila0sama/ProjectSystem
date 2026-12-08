@@ -8,12 +8,13 @@ import { whatsappLink } from "../utils/contact";
 import { timeAgo } from "../utils/formatDate";
 import "../components/ui.css";
 import "./Cart.css";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 const MESSAGE_MAX = 300;
 
 /** The listings the student saved. Route: /cart (needs login). */
 export default function Cart() {
-  const navigate = useNavigate();
+  useDocumentTitle("Cart");
   const [state, setState] = useState({ loaded: false, items: [], error: "" });
   const [removing, setRemoving] = useState("");
   const [actionError, setActionError] = useState("");

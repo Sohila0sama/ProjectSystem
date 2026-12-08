@@ -135,6 +135,12 @@ function requireUser(db) {
   return user;
 }
 
+function requireModerator(db) {
+  const user = requireUser(db);
+  if (user.role !== "moderator") throw new MockHttpError(403, "You do not have permission to perform this action.");
+  return user;
+}
+
 function recalcRating(db, listingId) {
   const listing = db.listings.find((l) => l._id === listingId);
   if (!listing) return;
@@ -394,157 +400,120 @@ export const mockApi = {
     return { user: { ...publicUser(user), bio: user.bio ?? "" } };
   },
 
-  // GET /profile/:userId   (public: no email, no phone)
-  async getPublicProfile(userId) {
+  // GET /listings/:id/reviews/eligibility   -> { canReview, reason }
+  // (The fake server has no purchase requests, so "not-completed" can only be
+  //  tested against the real API.)
+  async getReviewEligibility(listingId) {
     await wait();
     const db = loadDb();
-    const user = db.users.find((u) => u._id === userId);
-    if (!user) throw new MockHttpError(404, "User not found.");
-    const mine = db.listings.filter((l) => l.seller === userId);
-    const rated = mine.filter((l) => l.ratingCount > 0);
-    const ratingAvg = rated.length
-      ? Math.round((rated.reduce((s, l) => s + l.ratingAvg, 0) / rated.length) * 10) / 10
-      : 0;
+    const user = requireUser(db);
+    const listing = db.listings.find((l) => l._id === listingId);
+    if (!listing) throw new MockHttpError(404, "Listing not found.");
+    if (listing.seller === user._id) return { canReview: false, reason: "own-listing" };
+    if (db.reviews.some((r) => r.listing === listingId && r.reviewer === user._id)) {
+      return { canReview: false, reason: "already-reviewed" };
+    }
+    return { canReview: true, reason: null };
+  },
+
+  // PUT /listings/:id/reviews/:reviewId   body: { rating, comment }   (author only)
+  async updateReview(listingId, reviewId, { rating, comment }) {
+    await wait();
+    const db = loadDb();
+    const user = requireUser(db);
+    const review = db.reviews.find((r) => r._id === reviewId && r.listing === listingId);
+    if (!review) throw new MockHttpError(404, "Review not found.");
+    if (review.reviewer !== user._id) throw new MockHttpError(403, "You can only edit your own review.");
+    const stars = Number(rating);
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      throw new MockHttpError(400, "Rating must be an integer from 1 to 5.");
+    }
+    if (String(comment ?? "").length > 500) throw new MockHttpError(400, "Comment must be 500 characters or fewer.");
+    review.rating = stars;
+    review.comment = String(comment ?? "").trim();
+    recalcRating(db, listingId);
+    saveDb();
+    return { review };
+  },
+
+  // DELETE /listings/:id/reviews/:reviewId   (author or moderator)
+  async deleteReview(listingId, reviewId) {
+    await wait();
+    const db = loadDb();
+    const user = requireUser(db);
+    const review = db.reviews.find((r) => r._id === reviewId && r.listing === listingId);
+    if (!review) throw new MockHttpError(404, "Review not found.");
+    if (review.reviewer !== user._id && user.role !== "moderator") {
+      throw new MockHttpError(403, "Not allowed to delete this review.");
+    }
+    db.reviews = db.reviews.filter((r) => r._id !== reviewId);
+    recalcRating(db, listingId);
+    saveDb();
+    return { message: "Review deleted" };
+  },
+
+  // ---------- admin (moderator only, like /api/admin/*) ----------
+
+  // GET /admin/stats
+  async getAdminStats() {
+    await wait();
+    const db = loadDb();
+    requireModerator(db);
+    const count = (list, field) =>
+      list.reduce((acc, item) => ({ ...acc, [item[field]]: (acc[item[field]] ?? 0) + 1 }), {});
     return {
-      id: user._id, name: user.name, faculty: user.faculty, bio: user.bio ?? "",
-      avatar: user.avatar, memberSince: user.createdAt ?? new Date(Date.now() - 30 * DAY).toISOString(),
-      listingsCount: mine.length, ratingAvg,
+      users: { total: db.users.length, byRole: count(db.users, "role") },
+      listings: {
+        total: db.listings.length,
+        byStatus: { available: 0, reserved: 0, sold: 0, ...count(db.listings, "status") },
+        byCategory: count(db.listings, "category"),
+      },
+      requests: { total: 0, byStatus: {} },
+      reviews: { total: db.reviews.length },
     };
   },
 
-  // PUT /users/me/password   body: { currentPassword, newPassword }
-  async changeMyPassword({ currentPassword, newPassword }) {
-    await wait();
-    const user = requireUser(loadDb());
-    if (!currentPassword || !newPassword) {
-      throw new MockHttpError(400, "Current password and new password are required.");
-    }
-    if (user.password !== currentPassword) {
-      throw new MockHttpError(401, "Current password is incorrect.");
-    }
-    if (newPassword === currentPassword) {
-      throw new MockHttpError(400, "New password must be different from current password.");
-    }
-    user.password = newPassword;
-    saveDb();
-    return { message: "Password updated successfully." };
-  },
-
-  // ---- requests ----
-
-  // POST /requests   body: { listingIds, message }  -> { requests, skipped }
-  async createRequests({ listingIds, message }) {
+  // GET /admin/users?q=&role=&page=&limit=
+  async getAdminUsers({ q, role, page = 1, limit = 10 } = {}) {
     await wait();
     const db = loadDb();
-    const user = requireUser(db);
-    if (!Array.isArray(listingIds) || listingIds.length === 0) {
-      throw new MockHttpError(400, "listingIds must be a non-empty array.");
-    }
-    const text = String(message ?? "").trim().slice(0, 300);
-    const created = [];
-    const skipped = [];
-    for (const listingId of new Set(listingIds.map(String))) {
-      const skip = (reason) => skipped.push({ listingId, reason });
-      const listing = db.listings.find((l) => l._id === listingId);
-      if (!listing) { skip("Listing not found"); continue; }
-      if (listing.seller === user._id) { skip("Your own listing"); continue; }
-      if (listing.status !== "available") { skip("Not available"); continue; }
-      const active = requestsOf(db).some(
-        (r) => r.listing === listingId && r.buyer === user._id && ["pending", "accepted"].includes(r.status)
-      );
-      if (active) { skip("Already requested"); continue; }
-      const now = new Date().toISOString();
-      const request = {
-        _id: `req${Date.now()}${created.length}`, listing: listingId, buyer: user._id,
-        seller: listing.seller, message: text, status: "pending", createdAt: now, updatedAt: now,
-      };
-      requestsOf(db).push(request);
-      created.push(request);
-    }
-    if (created.length === 0) {
-      const err = new MockHttpError(400, "No request could be created.");
-err.response.data.skipped = skipped; // the real server also sends this
-throw err;
-    }
-    // like the server: requested listings leave the cart
-    const cart = getCartDoc(db, user._id);
-    const ids = created.map((r) => r.listing);
-    cart.items = cart.items.filter((i) => !ids.includes(i.listing));
-    saveDb();
-    return { requests: created.map((r) => shapeRequest(db, r, user._id)), skipped };
+    requireModerator(db);
+    const term = String(q ?? "").toLowerCase();
+    const filtered = db.users
+      .filter((u) => !role || u.role === role)
+      .filter((u) => !term || `${u.name} ${u.email}`.toLowerCase().includes(term));
+    const start = (Number(page) - 1) * Number(limit);
+    return {
+      users: filtered.slice(start, start + Number(limit)).map((u) => {
+        const { password: _password, phone, faculty, avatar, ...rest } = u;
+        return { ...rest, profile: { phone, faculty, avatar } };
+      }),
+      page: Number(page),
+      pages: Math.max(Math.ceil(filtered.length / Number(limit)), 1),
+      total: filtered.length,
+    };
   },
 
-  // GET /requests/sent
-  async getSentRequests() {
+  // GET /admin/listings?q=&status=&category=&page=&limit=   (sold listings included)
+  async getAdminListings({ q, status, category, page = 1, limit = 10 } = {}) {
     await wait();
     const db = loadDb();
-    const user = requireUser(db);
-    return requestsOf(db)
-      .filter((r) => r.buyer === user._id)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .map((r) => shapeRequest(db, r, user._id));
+    requireModerator(db);
+    const term = String(q ?? "").toLowerCase();
+    const filtered = clone(db.listings)
+      .filter((l) => !status || l.status === status)
+      .filter((l) => !category || l.category === category)
+      .filter((l) => !term || l.title.toLowerCase().includes(term))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const start = (Number(page) - 1) * Number(limit);
+    return {
+      listings: filtered.slice(start, start + Number(limit)).map((l) => {
+        const u = db.users.find((x) => x._id === l.seller);
+        return { ...l, seller: u ? { _id: u._id, name: u.name, email: u.email } : null };
+      }),
+      page: Number(page),
+      pages: Math.max(Math.ceil(filtered.length / Number(limit)), 1),
+      total: filtered.length,
+    };
   },
-
-  // GET /requests/received
-  async getReceivedRequests() {
-    await wait();
-    const db = loadDb();
-    const user = requireUser(db);
-    return requestsOf(db)
-      .filter((r) => r.seller === user._id)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .map((r) => shapeRequest(db, r, user._id));
-  },
-
-  // GET /requests/listing/:listingId/mine  -> request or null
-  async getMyRequestForListing(listingId) {
-    await wait();
-    const db = loadDb();
-    const user = requireUser(db);
-    const mine = requestsOf(db)
-      .filter((r) => r.listing === listingId && r.buyer === user._id)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
-    return mine ? shapeRequest(db, mine, user._id) : null;
-  },
-
-  // PATCH /requests/:id/status   body: { status }
-  async updateRequestStatus(id, status) {
-    await wait();
-    const db = loadDb();
-    const user = requireUser(db);
-    const request = requestsOf(db).find((r) => r._id === id);
-    if (!request) throw new MockHttpError(404, "Request not found.");
-    const isSeller = request.seller === user._id;
-    const isBuyer = request.buyer === user._id;
-    if (!isSeller && !isBuyer) throw new MockHttpError(403, "Not allowed.");
-
-    const previous = request.status;
-    const moves = isSeller ? SELLER_MOVES : BUYER_MOVES;
-    if (!moves[previous]?.includes(status)) {
-      throw new MockHttpError(400, `Cannot change status from ${previous} to ${status}.`);
-    }
-    const listing = db.listings.find((l) => l._id === request.listing);
-
-    if (status === "accepted") {
-      if (!listing || listing.status !== "available") {
-        throw new MockHttpError(400, "This listing is no longer available.");
-      }
-      listing.status = "reserved";
-      // the other pending requests for this listing are rejected automatically
-      requestsOf(db).forEach((r) => {
-        if (r._id !== id && r.listing === request.listing && r.status === "pending") r.status = "rejected";
-      });
-    }
-    if (status === "completed" && listing) listing.status = "sold";
-    if (previous === "accepted" && status === "cancelled" && listing?.status === "reserved") {
-      listing.status = "available";
-    }
-
-    request.status = status;
-    request.updatedAt = new Date().toISOString();
-    if (status === "completed") request.completedAt = request.updatedAt;
-    saveDb();
-    return shapeRequest(db, request, user._id);
-  },
-
 };
