@@ -1,15 +1,20 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Home from "./pages/Home";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
-import Items from "./pages/Items";
+import Home from "./pages/Home";
 import ItemDetails from "./pages/ItemDetails";
 import Cart from "./pages/Cart";
 import CreateItem from "./pages/CreateItem";
+
+// Old /items links (and ?q=...&category=... filters) now live on the home page.
+function ItemsRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/${search}`} replace />;
+}
 
 export default function App() {
   return (
@@ -18,7 +23,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/items" element={<Items />} />
+        <Route path="/items" element={<ItemsRedirect />} />
         <Route path="/items/:id" element={<ItemDetails />} />
 
         {/* Pages that need a logged-in user */}
@@ -26,6 +31,7 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/create-item" element={<CreateItem />} />
+          <Route path="/items/:id/edit" element={<CreateItem />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

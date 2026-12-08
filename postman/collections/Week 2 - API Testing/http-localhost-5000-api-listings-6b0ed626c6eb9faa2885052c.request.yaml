@@ -1,0 +1,13 @@
+$kind: http-request
+name: http://localhost:5000/api/listings/6b0ed626c6eb9faa2885052c
+description: ""
+url: http://localhost:5000/api/listings/6b0ed626c6eb9faa2885052c
+method: PUT
+body:
+  type: json
+  content: '{ "price": 120 }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0d86}}"
+order: 10000

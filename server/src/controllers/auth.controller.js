@@ -1,6 +1,7 @@
-import bcrypt from "bcryptjs";
+﻿import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../../models/User.js";
+import Profile from "../../models/Profile.js";
 import ApiError from "../utils/ApiError.js";
 import { validateRegister } from "../utils/validate.js";
 
@@ -9,15 +10,15 @@ const signToken = (id) =>
     expiresIn: process.env.JWT_EXPIRES_IN || "7d",
   });
 
-export const toPublicUser = (u) => ({
+export const toPublicUser = (u, profile) => ({
   id: u._id,
   name: u.name,
   email: u.email,
   role: u.role,
-  phone: u.phone,
-  faculty: u.faculty,
-  avatar: u.avatar,
-  bio: u.bio,
+  phone: profile?.phone ?? u.phone ?? "",
+  faculty: profile?.faculty ?? u.faculty ?? "",
+  avatar: profile?.avatar ?? u.avatar ?? "",
+  bio: profile?.bio ?? u.bio ?? "",
 });
 
 export const register = async (req, res) => {
@@ -35,7 +36,8 @@ export const register = async (req, res) => {
     email: cleanEmail,
     password: hashed,
   });
-  res.status(201).json({ token: signToken(user._id), user: toPublicUser(user) });
+  const profile = await Profile.create({ user: user._id });
+  res.status(201).json({ token: signToken(user._id), user: toPublicUser(user, profile) });
 };
 
 export const login = async (req, res) => {
@@ -47,7 +49,11 @@ export const login = async (req, res) => {
   const ok = user && (await bcrypt.compare(password, user.password));
   if (!ok) throw new ApiError(401, "Incorrect email or password.");
 
-  res.json({ token: signToken(user._id), user: toPublicUser(user) });
+  const profile = await Profile.findOne({ user: user._id });
+  res.json({ token: signToken(user._id), user: toPublicUser(user, profile) });
 };
 
-export const me = (req, res) => res.json({ user: toPublicUser(req.user) });
+export const me = async (req, res) => {
+  const profile = await Profile.findOne({ user: req.user._id });
+  res.json({ user: toPublicUser(req.user, profile) });
+};

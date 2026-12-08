@@ -6,6 +6,7 @@ const reviewSchema = new mongoose.Schema(
     comment: { type: String, default: '', trim: true },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     listing: { type: mongoose.Schema.Types.ObjectId, ref: 'Listing', required: true },
+    request: { type: mongoose.Schema.Types.ObjectId, ref: 'PurchaseRequest', required: true },
   },
   { timestamps: true }
 );

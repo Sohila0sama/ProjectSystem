@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Listing from "../../models/Listing.js";
 import Review from "../../models/Review.js";
 import ApiError from "../utils/ApiError.js";
+import PurchaseRequest from "../../models/PurchaseRequest.js";
 
 export const getReviews = async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id))
@@ -14,7 +15,7 @@ export const getReviews = async (req, res) => {
 };
 
 export const createReview = async (req, res) => {
-  const { rating, comment } = req.body;
+  const { rating, comment } = req.body ?? {};
   const r = Number(rating);
   if (!Number.isInteger(r) || r < 1 || r > 5)
     throw new ApiError(400, "Rating must be an integer from 1 to 5.");
@@ -27,11 +28,20 @@ export const createReview = async (req, res) => {
   if (listing.seller.toString() === req.user.id)
     throw new ApiError(400, "You can't review your own listing.");
 
+      const completed = await PurchaseRequest.findOne({
+    listing: listing._id,
+    buyer: req.user._id,
+    status: "completed",
+  });
+  if (!completed)
+    throw new ApiError(403, "You can only review items you bought (completed requests).");
+
   let review;
   try {
     review = await Review.create({
       listing: listing._id,
       user: req.user._id,
+      request: completed._id,
       rating: r,
       comment,
     });

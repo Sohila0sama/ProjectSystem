@@ -1,0 +1,113 @@
+.items-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.items-filters input,
+.items-filters select {
+  font: inherit;
+  padding: 9px 12px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.items-filters input:focus,
+.items-filters select:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.items-filters__search {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.items-filters__price {
+  width: 110px;
+}
+
+.items-btn {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 11px 22px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.items-btn:hover:not(:disabled) {
+  color: #fff;
+  background: var(--text);
+}
+
+.items-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.items-btn--primary {
+  color: #fff;
+  background: var(--text);
+}
+
+.items-btn--primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+.items-status {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+}
+
+.items-empty {
+  color: var(--text-muted);
+}
+
+.items-error {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  color: #b3261e;
+  background: #fdecea;
+  border: 1px solid #f5c2bd;
+  border-radius: var(--radius);
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 32px 24px;
+}
+
+.items-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 26px;
+  color: var(--text-muted);
+}
+
+/* One-line filter bar on desktop: every control shrinks a little instead of wrapping.
+   On narrow screens it wraps again so nothing gets squeezed. */
+@media (min-width: 900px) {
+  .items-filters { flex-wrap: nowrap; align-items: center; }
+  .items-filters .items-filters__search { flex: 1 1 140px; min-width: 0; }
+  .items-filters select { flex: 0 1 auto; min-width: 0; max-width: 150px; padding: 9px 8px; }
+  .items-filters .items-filters__price { flex: 0 0 104px; width: 104px; padding: 9px 8px; }
+  .items-filters .items-btn { flex: none; white-space: nowrap; }
+}

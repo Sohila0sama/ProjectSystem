@@ -9,6 +9,10 @@ export const errorHandler = (err, req, res, next) => {
     status = 400;
     message = Object.values(err.errors).map((e) => e.message).join(", ");
   }
+  if (err.name === "CastError") {
+    status = 400;
+    message = "Invalid id.";
+  }
   if (err.code === 11000) {
     status = 409;
     message = "This email is already registered.";

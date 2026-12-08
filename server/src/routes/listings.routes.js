@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { protect } from "../middleware/auth.js";
-import { getListings, getListing } from "../controllers/listing.controller.js";
-import { getReviews, createReview } from "../controllers/review.controller.js";
 import {
+  getListings,
+  getListing,
+  getMyListings,
   createListing,
   updateListing,
   deleteListing,
-  getMyListings,
-} from "../controllers/listingController.js";
+} from "../controllers/listing.controller.js";
+import { getReviews, createReview } from "../controllers/review.controller.js";
 
 const router = Router();
 
