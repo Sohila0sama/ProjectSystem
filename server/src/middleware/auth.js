@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+﻿import jwt from "jsonwebtoken";
 import User from "../../models/User.js";
 import ApiError from "../utils/ApiError.js";
 
@@ -17,5 +17,12 @@ export const protect = async (req, res, next) => {
   const user = await User.findById(payload.id);
   if (!user) throw new ApiError(401, "User no longer exists.");
   req.user = user;
+  next();
+};
+
+export const restrictTo = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return next(new ApiError(403, "You do not have permission to perform this action."));
+  }
   next();
 };

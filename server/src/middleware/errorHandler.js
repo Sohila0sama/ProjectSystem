@@ -15,7 +15,7 @@ export const errorHandler = (err, req, res, next) => {
   }
   if (err.code === 11000) {
     status = 409;
-    message = "This email is already registered.";
+    message = err.keyPattern?.email ? "This email is already registered." : "This record already exists.";
   }
   if (err.name === "MulterError") {
   status = 400;
