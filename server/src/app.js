@@ -1,4 +1,4 @@
-﻿import express from "express";
+import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -7,6 +7,9 @@ import ApiError from "./utils/ApiError.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
+
+// Render (and most hosts) sit behind a proxy; without this the rate limiter sees one IP for everybody.
+app.set("trust proxy", 1);
 
 const allowedOrigins = String(process.env.CLIENT_URL || "")
   .split(",")
