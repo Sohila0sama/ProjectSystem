@@ -158,3 +158,12 @@
   .logo__tagline { display: none; }
   .site-top__link { display: none; }
 }
+
+.site-bar__admin {
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.site-bar__admin:hover,
+.site-bar__admin.active { color: var(--primary-dark); text-decoration: underline; }

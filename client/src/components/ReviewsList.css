@@ -48,3 +48,16 @@
 .reviews__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
 .reviews__head time { margin-left: auto; font-size: 0.85rem; color: var(--text-muted); }
 .reviews__item p { word-break: break-word; }
+
+.reviews__edit { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.reviews__edit textarea {
+  font: inherit;
+  padding: 10px 12px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.reviews__edit textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.reviews__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

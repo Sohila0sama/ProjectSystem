@@ -8,10 +8,12 @@ import { registerRequest } from "../api/auth";
 import { PASSWORD_RULES, validateRegisterForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Register.css";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 const INITIAL_VALUES = { name: "", email: "", password: "", confirmPassword: "" };
 
 export default function Register() {
+  useDocumentTitle("Create account");
   const { isAuthenticated } = useAuth();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState({});

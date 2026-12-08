@@ -8,6 +8,7 @@ import {
 import { CATEGORIES } from "../utils/listingOptions";
 import "../components/ui.css";
 import "./Home.css";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 const CATEGORY_ICONS = {
   Textbooks: BookIcon,
@@ -25,6 +26,7 @@ const PERKS = [
 
 /** Start page: intro, category shortcuts, then the products with search and filters. */
 export default function Home() {
+  useDocumentTitle("Browse");
   const { hash, search } = useLocation();
 
   // Search box, category links and "Shop now" all land on the listings.
