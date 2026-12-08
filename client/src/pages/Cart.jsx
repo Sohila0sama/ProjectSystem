@@ -7,9 +7,11 @@ import { whatsappLink } from "../utils/contact";
 import { timeAgo } from "../utils/formatDate";
 import "../components/ui.css";
 import "./Cart.css";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 /** The listings the student saved. Route: /cart (needs login). */
 export default function Cart() {
+  useDocumentTitle("Cart");
   const [state, setState] = useState({ loaded: false, items: [], error: "" });
   const [removing, setRemoving] = useState("");
   const [actionError, setActionError] = useState("");

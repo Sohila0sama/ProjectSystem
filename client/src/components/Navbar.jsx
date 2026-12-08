@@ -8,7 +8,7 @@ import { CartIcon, SearchIcon, UserIcon } from "./icons";
 import "./Navbar.css";
 
 export default function Navbar() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, isModerator, logout } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const query = params.get("q") ?? "";
@@ -89,6 +89,9 @@ export default function Navbar() {
           </ul>
 
           <div className="site-bar__icons">
+            {isModerator && (
+              <NavLink to="/admin" className="site-bar__admin">Admin</NavLink>
+            )}
             <NavLink to="/profile" className="site-bar__icon" aria-label="Profile">
               <UserIcon size={22} />
             </NavLink>

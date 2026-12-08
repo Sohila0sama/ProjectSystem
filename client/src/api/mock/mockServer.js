@@ -135,6 +135,12 @@ function requireUser(db) {
   return user;
 }
 
+function requireModerator(db) {
+  const user = requireUser(db);
+  if (user.role !== "moderator") throw new MockHttpError(403, "You do not have permission to perform this action.");
+  return user;
+}
+
 function recalcRating(db, listingId) {
   const listing = db.listings.find((l) => l._id === listingId);
   if (!listing) return;
@@ -342,5 +348,122 @@ export const mockApi = {
     recalcRating(db, listingId);
     saveDb();
     return { review };
+  },
+
+  // GET /listings/:id/reviews/eligibility   -> { canReview, reason }
+  // (The fake server has no purchase requests, so "not-completed" can only be
+  //  tested against the real API.)
+  async getReviewEligibility(listingId) {
+    await wait();
+    const db = loadDb();
+    const user = requireUser(db);
+    const listing = db.listings.find((l) => l._id === listingId);
+    if (!listing) throw new MockHttpError(404, "Listing not found.");
+    if (listing.seller === user._id) return { canReview: false, reason: "own-listing" };
+    if (db.reviews.some((r) => r.listing === listingId && r.reviewer === user._id)) {
+      return { canReview: false, reason: "already-reviewed" };
+    }
+    return { canReview: true, reason: null };
+  },
+
+  // PUT /listings/:id/reviews/:reviewId   body: { rating, comment }   (author only)
+  async updateReview(listingId, reviewId, { rating, comment }) {
+    await wait();
+    const db = loadDb();
+    const user = requireUser(db);
+    const review = db.reviews.find((r) => r._id === reviewId && r.listing === listingId);
+    if (!review) throw new MockHttpError(404, "Review not found.");
+    if (review.reviewer !== user._id) throw new MockHttpError(403, "You can only edit your own review.");
+    const stars = Number(rating);
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      throw new MockHttpError(400, "Rating must be an integer from 1 to 5.");
+    }
+    if (String(comment ?? "").length > 500) throw new MockHttpError(400, "Comment must be 500 characters or fewer.");
+    review.rating = stars;
+    review.comment = String(comment ?? "").trim();
+    recalcRating(db, listingId);
+    saveDb();
+    return { review };
+  },
+
+  // DELETE /listings/:id/reviews/:reviewId   (author or moderator)
+  async deleteReview(listingId, reviewId) {
+    await wait();
+    const db = loadDb();
+    const user = requireUser(db);
+    const review = db.reviews.find((r) => r._id === reviewId && r.listing === listingId);
+    if (!review) throw new MockHttpError(404, "Review not found.");
+    if (review.reviewer !== user._id && user.role !== "moderator") {
+      throw new MockHttpError(403, "Not allowed to delete this review.");
+    }
+    db.reviews = db.reviews.filter((r) => r._id !== reviewId);
+    recalcRating(db, listingId);
+    saveDb();
+    return { message: "Review deleted" };
+  },
+
+  // ---------- admin (moderator only, like /api/admin/*) ----------
+
+  // GET /admin/stats
+  async getAdminStats() {
+    await wait();
+    const db = loadDb();
+    requireModerator(db);
+    const count = (list, field) =>
+      list.reduce((acc, item) => ({ ...acc, [item[field]]: (acc[item[field]] ?? 0) + 1 }), {});
+    return {
+      users: { total: db.users.length, byRole: count(db.users, "role") },
+      listings: {
+        total: db.listings.length,
+        byStatus: { available: 0, reserved: 0, sold: 0, ...count(db.listings, "status") },
+        byCategory: count(db.listings, "category"),
+      },
+      requests: { total: 0, byStatus: {} },
+      reviews: { total: db.reviews.length },
+    };
+  },
+
+  // GET /admin/users?q=&role=&page=&limit=
+  async getAdminUsers({ q, role, page = 1, limit = 10 } = {}) {
+    await wait();
+    const db = loadDb();
+    requireModerator(db);
+    const term = String(q ?? "").toLowerCase();
+    const filtered = db.users
+      .filter((u) => !role || u.role === role)
+      .filter((u) => !term || `${u.name} ${u.email}`.toLowerCase().includes(term));
+    const start = (Number(page) - 1) * Number(limit);
+    return {
+      users: filtered.slice(start, start + Number(limit)).map((u) => {
+        const { password: _password, phone, faculty, avatar, ...rest } = u;
+        return { ...rest, profile: { phone, faculty, avatar } };
+      }),
+      page: Number(page),
+      pages: Math.max(Math.ceil(filtered.length / Number(limit)), 1),
+      total: filtered.length,
+    };
+  },
+
+  // GET /admin/listings?q=&status=&category=&page=&limit=   (sold listings included)
+  async getAdminListings({ q, status, category, page = 1, limit = 10 } = {}) {
+    await wait();
+    const db = loadDb();
+    requireModerator(db);
+    const term = String(q ?? "").toLowerCase();
+    const filtered = clone(db.listings)
+      .filter((l) => !status || l.status === status)
+      .filter((l) => !category || l.category === category)
+      .filter((l) => !term || l.title.toLowerCase().includes(term))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const start = (Number(page) - 1) * Number(limit);
+    return {
+      listings: filtered.slice(start, start + Number(limit)).map((l) => {
+        const u = db.users.find((x) => x._id === l.seller);
+        return { ...l, seller: u ? { _id: u._id, name: u.name, email: u.email } : null };
+      }),
+      page: Number(page),
+      pages: Math.max(Math.ceil(filtered.length / Number(limit)), 1),
+      total: filtered.length,
+    };
   },
 };

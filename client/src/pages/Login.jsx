@@ -7,10 +7,12 @@ import { getErrorMessage } from "../api/api";
 import { validateLoginForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Register.css"; 
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 const INITIAL_VALUES = { email: "", password: "" };
 
 export default function Login() {
+  useDocumentTitle("Log in");
   const { login, isAuthenticated, loading: authLoading } = useAuth();
   const location = useLocation();
   // Send the visitor back to the page that asked them to log in (see ProtectedRoute).

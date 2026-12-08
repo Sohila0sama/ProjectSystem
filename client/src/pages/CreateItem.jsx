@@ -9,6 +9,7 @@ import { CATEGORIES, CONDITIONS } from "../utils/listingOptions";
 import "../components/forms.css";
 import "../components/ui.css";
 import "./CreateItem.css";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 const EMPTY = { title: "", description: "", price: "", category: "", condition: "Good", status: "available" };
 
@@ -40,6 +41,7 @@ function validate(values) {
  *   /items/:id/edit     -> edit your listing (fields start filled in)
  */
 export default function CreateItem() {
+  useDocumentTitle("Sell an item");
   const { id } = useParams();
   const isEdit = Boolean(id);
   const { user } = useAuth();

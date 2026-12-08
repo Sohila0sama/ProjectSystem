@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import ItemDetails from "./pages/ItemDetails";
 import Cart from "./pages/Cart";
 import CreateItem from "./pages/CreateItem";
+import Admin from "./pages/Admin";
 
 // Old /items links (and ?q=...&category=... filters) now live on the home page.
 function ItemsRedirect() {
@@ -32,6 +33,11 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/create-item" element={<CreateItem />} />
           <Route path="/items/:id/edit" element={<CreateItem />} />
+        </Route>
+
+        {/* Moderators only: anyone else is sent back to the home page */}
+        <Route element={<ProtectedRoute roles={["moderator"]} />}>
+          <Route path="/admin" element={<Admin />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

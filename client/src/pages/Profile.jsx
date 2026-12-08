@@ -8,6 +8,7 @@ import { uploadImage, validateImageFile, ALLOWED_IMAGE_TYPES } from "../api/uplo
 import { validateProfileForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Profile.css";
+import { useDocumentTitle } from "../utils/useDocumentTitle";
 
 const FIELDS = ["name", "phone", "faculty"];
 
@@ -15,6 +16,7 @@ const pickFields = (source) =>
   Object.fromEntries(FIELDS.map((field) => [field, source?.[field] ?? ""]));
 
 export default function Profile() {
+  useDocumentTitle("My profile");
   // This page sits behind <ProtectedRoute>, so `user` is always filled in.
   const { user, updateUser } = useAuth();
 
