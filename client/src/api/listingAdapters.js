@@ -62,7 +62,6 @@ export function normalizeCartResponse(data) {
   const items = rawItems
     .map((item) => ({
       listing: normalizeListing(item?.listing),
-      quantity: Number(item?.quantity ?? 1),
       addedAt: item?.addedAt ?? null,
     }))
     // A listing that was deleted after being added comes back as null: skip it.

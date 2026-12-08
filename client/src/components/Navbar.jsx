@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { getCart } from "../api/cart";
+import { getReceivedRequests } from "../api/requests";
 import { CATEGORIES } from "../utils/listingOptions";
 import Logo from "./Logo";
 import { CartIcon, SearchIcon, UserIcon } from "./icons";
@@ -33,6 +34,26 @@ export default function Navbar() {
     };
   }, [isAuthenticated]);
   const shownCount = isAuthenticated ? cartCount : 0;
+
+  // number of received requests still waiting for an answer
+  const [pendingCount, setPendingCount] = useState(0);
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    const load = () =>
+      getReceivedRequests()
+        .then((requests) => {
+          if (!cancelled) setPendingCount(requests.filter((r) => r.status === "pending").length);
+        })
+        .catch(() => {});
+    load();
+    window.addEventListener("requests:changed", load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("requests:changed", load);
+    };
+  }, [isAuthenticated]);
+  const shownPending = isAuthenticated ? pendingCount : 0;
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -89,6 +110,12 @@ export default function Navbar() {
           </ul>
 
           <div className="site-bar__icons">
+            {isAuthenticated && (
+              <NavLink to="/requests" className="site-bar__textlink">
+                Requests
+                {shownPending > 0 && <span className="site-bar__badge">{shownPending}</span>}
+              </NavLink>
+            )}
             <NavLink to="/profile" className="site-bar__icon" aria-label="Profile">
               <UserIcon size={22} />
             </NavLink>

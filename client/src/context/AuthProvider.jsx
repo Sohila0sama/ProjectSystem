@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./useAuth";
-import { fetchMe, loginRequest } from "../api/auth";
+import { loginRequest } from "../api/auth";
+import { getMyProfile } from "../api/profile";
 import { AUTH_LOGOUT_EVENT } from "../api/config";
 import { tokenStorage } from "../api/token";
 
@@ -15,7 +16,7 @@ export function AuthProvider({ children }) {
     if (!tokenStorage.get()) return undefined;
 
     let cancelled = false;
-    fetchMe()
+    getMyProfile()
       .then((me) => {
         if (!cancelled) setUser(me);
       })
@@ -48,7 +49,7 @@ export function AuthProvider({ children }) {
     // for the complete profile. If that extra call fails we keep what we have.
     let fullUser = loggedIn;
     try {
-      fullUser = (await fetchMe()) ?? loggedIn;
+      fullUser = (await getMyProfile()) ?? loggedIn;
     } catch {
       /* use the login response */
     }

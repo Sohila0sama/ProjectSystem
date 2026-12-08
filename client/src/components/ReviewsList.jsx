@@ -76,7 +76,7 @@ export default function ReviewsList({ listingId, isOwner = false, onSummary }) {
   };
 
   return (
-    <section className="reviews" aria-labelledby="reviews-title">
+    <section className="reviews" id="reviews" aria-labelledby="reviews-title">
       <h2 id="reviews-title">Reviews</h2>
 
       {isOwner && <p className="page-status">You can't review your own listing.</p>}

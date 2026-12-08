@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import TextField from "../components/TextField";
 import MyListings from "../components/MyListings";
+import ChangePasswordForm from "../components/ChangePasswordForm";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../api/api";
-import { updateMeRequest } from "../api/auth";
+import { updateMyProfile } from "../api/profile";
 import { uploadImage, validateImageFile, ALLOWED_IMAGE_TYPES } from "../api/upload";
 import { validateProfileForm } from "../utils/validation";
 import "../components/forms.css";
 import "./Profile.css";
 
-const FIELDS = ["name", "phone", "faculty"];
+const FIELDS = ["name", "phone", "faculty", "bio"];
+const BIO_MAX = 300;
 
 const pickFields = (source) =>
   Object.fromEntries(FIELDS.map((field) => [field, source?.[field] ?? ""]));
@@ -33,7 +35,11 @@ export default function Profile() {
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [avatarError, setAvatarError] = useState("");
 
-  const errors = useMemo(() => validateProfileForm(values), [values]);
+  const errors = useMemo(() => {
+    const result = validateProfileForm(values);
+    if (values.bio.length > BIO_MAX) result.bio = `Bio must be ${BIO_MAX} characters or fewer.`;
+    return result;
+  }, [values]);
   const getError = (field) => (touched[field] || submitted ? errors[field] : "");
 
   const isDirty =
@@ -104,11 +110,12 @@ export default function Profile() {
         name: values.name.trim(),
         phone: values.phone.trim(),
         faculty: values.faculty.trim(),
+        bio: values.bio.trim(),
       };
       // 1) upload the new photo (if any) and keep the URL the server gives us
       if (avatarFile) changes.avatar = await uploadImage(avatarFile);
       // 2) save the profile
-      const updated = await updateMeRequest(changes);
+      const updated = await updateMyProfile(changes);
 
       updateUser(updated);
       setValues(pickFields(updated));
@@ -187,6 +194,28 @@ export default function Profile() {
               />
             </div>
 
+
+            <div className={`field ${getError("bio") ? "field--invalid" : ""}`}>
+              <label htmlFor="bio">Bio</label>
+              <div className="input-wrap">
+                <textarea
+                  id="bio"
+                  name="bio"
+                  rows={3}
+                  className="profile-bio"
+                  value={values.bio}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="Tell other students a bit about yourself"
+                  maxLength={BIO_MAX + 50}
+                />
+              </div>
+              <p className="profile-bio-count">{values.bio.length}/{BIO_MAX}</p>
+              {getError("bio") && (
+                <p className="error-msg" role="alert">{getError("bio")}</p>
+              )}
+            </div>
+
             <button
               type="submit"
               className="submit-btn"
@@ -201,6 +230,8 @@ export default function Profile() {
           </form>
         </div>
       </section>
+
+      <ChangePasswordForm />
 
       <MyListings />
     </div>

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../api/api";
 import { sameId } from "../api/adapters";
 import { addToCart } from "../api/cart";
 import { deleteListing } from "../api/listings";
+import { getMyRequestForListing } from "../api/requests";
 import { whatsappLink } from "../utils/contact";
 import "./ui.css";
 import "./ItemActions.css";
@@ -13,6 +14,7 @@ import "./ItemActions.css";
  * The buttons under a listing, depending on who is looking:
  *   visitor           -> "Log in to buy"
  *   another student   -> Add to cart + Contact seller
+ *                        (or "Request sent" + link to /requests if they already asked for it)
  *   owner / moderator -> Edit + Delete
  * The server checks permissions again, this only decides what to show.
  */
@@ -27,7 +29,31 @@ export default function ItemActions({ listing }) {
   const isOwner = isAuthenticated && sameId(listing.sellerId, user.id);
   const canModify = isOwner || user?.role === "moderator";
   const sold = listing.status === "sold";
+  const reserved = listing.status === "reserved";
+  const unavailable = sold || reserved;
   const whatsapp = whatsappLink(listing.seller?.phone, `Hi! Is "${listing.title}" still available on Pickify?`);
+
+  // The buyer's latest request for this listing (null if none).
+  const [myRequest, setMyRequest] = useState(null);
+  const shouldCheckRequest = isAuthenticated && !isOwner;
+  useEffect(() => {
+    if (!shouldCheckRequest) return undefined;
+    let cancelled = false;
+    getMyRequestForListing(listing.id)
+      .then((request) => {
+        if (!cancelled) setMyRequest(request);
+      })
+      .catch(() => {
+        /* no request info: just show the normal buttons */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldCheckRequest, listing.id]);
+
+  // Only pending / accepted requests are "active"; rejected or cancelled ones allow a new request.
+  const activeRequest =
+    shouldCheckRequest && myRequest && ["pending", "accepted"].includes(myRequest.status) ? myRequest : null;
 
   const handleAddToCart = async () => {
     setBusy("cart");
@@ -65,18 +91,31 @@ export default function ItemActions({ listing }) {
           </Link>
         )}
 
-        {isAuthenticated && !isOwner && (
+        {isAuthenticated && !isOwner && activeRequest && (
+          <p className="notice notice--success">
+            {activeRequest.status === "accepted" ? "Request accepted" : "Request sent"}.{" "}
+            <Link to="/requests" className="item-actions__link">View in Requests</Link>
+          </p>
+        )}
+
+        {isAuthenticated && !isOwner && !activeRequest && (
           <>
             <button
               type="button"
               className="btn btn--primary"
               onClick={handleAddToCart}
-              disabled={sold || busy === "cart"}
+              disabled={unavailable || busy === "cart"}
             >
-              {sold ? "Sold" : busy === "cart" ? "Adding…" : "Add to cart"}
+              {sold ? "Sold" : reserved ? "Reserved" : busy === "cart" ? "Adding…" : "Add to cart"}
             </button>
             {whatsapp ? (
-              <a className="btn" href={whatsapp} target="_blank" rel="noreferrer">
+              <a
+                className={`btn${unavailable ? " is-disabled" : ""}`}
+                href={unavailable ? undefined : whatsapp}
+                aria-disabled={unavailable || undefined}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Contact seller
               </a>
             ) : (

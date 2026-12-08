@@ -80,3 +80,16 @@
   .profile-avatar { margin-left: 18px; }
   .profile-avatar-error { margin-left: 18px; }
 }
+/* ضيفي ده في آخر pages/Profile.css */
+.profile-body h2 { margin: 6px 0 16px; font-size: 1.3rem; }
+.profile-bio {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.profile-bio:focus { outline: none; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08); }
+.profile-bio-count { margin: 4px 0 0; text-align: right; font-size: 0.8rem; color: var(--text-muted); }

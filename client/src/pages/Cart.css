@@ -45,3 +45,24 @@
   .cart__photo { width: 72px; height: 72px; }
   .cart__actions { grid-column: 1 / -1; flex-direction: row; }
 }
+.cart__checkout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cart__checkout label { font-weight: 600; font-size: 0.9rem; }
+.cart__checkout textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.cart__count { margin: 0; text-align: right; font-size: 0.8rem; color: var(--text-muted); }
+.cart__skipped { margin: 0; padding-left: 18px; font-size: 0.9rem; color: #b3261e; }

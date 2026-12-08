@@ -28,8 +28,9 @@ api.interceptors.response.use(
   (error) => {
     // Only react when we actually had a token. A 401 from a wrong password at
     // login time (no token yet) must stay a normal error for the form.
-    if (error.response?.status === 401 && tokenStorage.get()) {
-      tokenStorage.remove();
+     const isPasswordCheck = error.config?.url?.endsWith("/users/me/password");
+if (error.response?.status === 401 && tokenStorage.get() && !isPasswordCheck) {
+    tokenStorage.remove();
       window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
     }
     return Promise.reject(error);
