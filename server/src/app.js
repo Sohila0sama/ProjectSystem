@@ -9,5 +9,6 @@ app.use(express.json());
 app.use("/api", routes);
 app.use(notFound);
 app.use(errorHandler);
+app.use('/api/cart', cartRoutes);
 
 export default app;
