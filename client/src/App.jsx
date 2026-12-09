@@ -11,7 +11,7 @@ import ItemDetails from "./pages/ItemDetails";
 import Cart from "./pages/Cart";
 import CreateItem from "./pages/CreateItem";
 import Admin from "./pages/Admin";
-
+import Requests from "./pages/Requests";
 // Old /items links (and ?q=...&category=... filters) now live on the home page.
 function ItemsRedirect() {
   const { search } = useLocation();
