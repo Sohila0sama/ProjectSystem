@@ -113,6 +113,11 @@ export default function Navbar() {
             {isModerator && (
               <NavLink to="/admin" className="site-bar__admin">Admin</NavLink>
             )}
+            {isAuthenticated && (
+              <NavLink to="/requests" className="site-bar__admin">
+                Requests{shownPending > 0 ? ` (${shownPending})` : ''}
+              </NavLink>
+            )}
             <NavLink to="/profile" className="site-bar__icon" aria-label="Profile">
               <UserIcon size={22} />
             </NavLink>
