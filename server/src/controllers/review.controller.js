@@ -112,6 +112,36 @@ export const getReviewEligibility = async (req, res) => {
 };
 
 // DELETE /api/listings/:id/reviews/:reviewId  (the author or a moderator)
+// PUT /api/listings/:id/reviews/:reviewId  (the author only)
+export const updateReview = async (req, res) => {
+  const { id, reviewId } = req.params;
+  if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(reviewId))
+    throw new ApiError(400, "Invalid id.");
+
+  const { rating, comment } = req.body ?? {};
+  const r = Number(rating);
+  if (!Number.isInteger(r) || r < 1 || r > 5)
+    throw new ApiError(400, "Rating must be an integer from 1 to 5.");
+
+  const review = await Review.findOne({ _id: reviewId, listing: id });
+  if (!review) throw new ApiError(404, "Review not found.");
+  if (review.user.toString() !== req.user.id)
+    throw new ApiError(403, "Only the author can edit this review.");
+
+  review.rating = r;
+  if (comment !== undefined) review.comment = comment;
+  await review.save();
+
+  const listing = await Listing.findById(id);
+  if (listing) await refreshRating(listing);
+
+  await review.populate({
+    path: "user",
+    select: "name",
+    populate: { path: "profile", select: "avatar" },
+  });
+  res.json(shapeReview(review));
+};
 export const deleteReview = async (req, res) => {
   const { id, reviewId } = req.params;
   if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(reviewId))
